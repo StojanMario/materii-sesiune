@@ -25,8 +25,12 @@ button:hover{border-color:var(--act)}
 #top{padding-block:36px 28px;justify-content:space-between;gap:18px}
 #top p{margin-top:8px;color:var(--soft);font-size:17px}
 #books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:28px 26px;padding-bottom:40px}
-.book{position:relative;display:flex;gap:12px;flex-direction:column;justify-content:space-between;aspect-ratio:4/5;width:100%;padding:26px 18px 18px 38px;text-align:left;border:0;border-radius:6px 14px 14px 6px;background:var(--c);color:#fff;box-shadow:5px 5px 0 #fff,6px 6px 0 1px var(--line),12px 14px 0 light-dark(#17204d1f,#0006);transition:transform .15s}
-.book:hover{transform:translate(-2px,-4px)}
+.book{position:relative;display:flex;gap:12px;flex-direction:column;justify-content:space-between;aspect-ratio:4/5;width:100%;padding:26px 18px 18px 38px;text-align:left;border:0;border-radius:6px 14px 14px 6px;background:var(--c);color:#fff;box-shadow:5px 5px 0 #fff,6px 6px 0 1px var(--line),12px 14px 0 light-dark(#17204d1f,#0006)}
+.bk{position:relative;display:grid;transition:transform .15s}.bk:hover{transform:translate(-2px,-4px)}.bk .book{padding-top:46px}
+.dots{position:absolute;top:1px;right:4px;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;display:grid;place-items:center}.dots svg{width:24px;height:24px;fill:currentColor}
+.dots:hover,.dots[aria-expanded=true]{background:#0004}.dots:focus-visible{outline-color:#fff;outline-offset:-3px}
+#menu{position:absolute;z-index:4;width:230px;padding:6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0005;display:grid}
+#menu button{border:0;background:none;text-align:left;border-radius:8px}#menu button:hover,#menu button:focus-visible{background:light-dark(#e6ecfb,#2a356b)}
 .book::before{content:"";position:absolute;inset:0 auto 0 0;width:20px;border-radius:6px 0 0 6px;background:#0003;border-right:1px solid #fff5}
 .tag{display:block;background:#fffdf4;color:#17204d;border-radius:5px;padding:14px 14px 12px;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4px var(--c)}
 .tag b{display:block;font-size:21px;border-bottom:1.5px solid #b9c6e6;padding-bottom:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -84,7 +88,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 #books.none{grid-template-rows:auto;grid-auto-rows:0;row-gap:0;overflow:hidden;padding-bottom:0;margin-bottom:40px}
 @media(min-width:1300px){.in{max-width:2600px}#books{grid-template-columns:repeat(auto-fill,minmax(clamp(230px,15.5vw,400px),1fr))}.star{grid-template-columns:minmax(0,clamp(150px,13vw,300px)) minmax(0,1fr);gap:28px}#secs{gap:32px}}
 @media(min-width:1700px){body{font-size:18px}h1{font-size:clamp(46px,3vw,68px)}h2{font-size:27px}#top p,#head p{font-size:20px}.tag b{font-size:26px}.tag small,.foot,.f small,#use{font-size:16px}.big{font-size:42px}.new{font-size:22px}.star h3{font-size:24px}.sec{padding:30px}.th{width:58px;height:76px}#secs{grid-template-columns:1fr 1fr}dialog{width:560px}}
-@media(max-width:560px){#books{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.ghost{aspect-ratio:auto}.book{aspect-ratio:auto;min-height:250px;padding:16px 10px 14px 24px}.book::before{width:14px}.tag{padding:10px}.tag b{font-size:17px}.big{font-size:25px}.star{grid-template-columns:minmax(0,96px) minmax(0,1fr)}.sec{padding:16px}#rname{flex-basis:calc(100% - 110px)}}
+@media(max-width:560px){#books{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.ghost{aspect-ratio:auto}.book{aspect-ratio:auto;min-height:250px;padding:16px 10px 14px 24px}.bk .book{padding-top:44px}.dots{top:0;right:0}.book::before{width:14px}.tag{padding:10px}.tag b{font-size:17px}.big{font-size:25px}.star{grid-template-columns:minmax(0,96px) minmax(0,1fr)}.sec{padding:16px}#rname{flex-basis:calc(100% - 110px)}}
 @media(max-width:420px){.two{grid-template-columns:1.35fr 1fr;gap:0 8px}.two label{white-space:nowrap}.two input{padding:8px}}
 @media(max-width:349px){#books{grid-template-columns:minmax(0,1fr)}.book{min-height:190px;padding-left:30px}.tag b{font-size:20px}.ghost{display:none}.two{grid-template-columns:minmax(0,1fr)}#head button{padding:8px 11px;font-size:15px}.sec .row button{padding:8px 11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -103,6 +107,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
  <span class="row" id="rctl"><label for="rpage" style="margin:0">Pagina</label><input id="rpage" inputmode="numeric"><span id="rtot"></span><button class="z" id="zo" aria-label="Micșorează">−</button><button class="z" id="zi" aria-label="Mărește">+</button></span></div>
  <div id="pages" tabindex="0"></div>
 </section>
+<div id="menu" role="menu" hidden><button role="menuitem" id="medit">Modifică materia</button><button role="menuitem" id="mcal">Pune în calendar</button><button role="menuitem" id="mdel" class="del">Șterge materia</button></div>
 <dialog id="dsub" aria-labelledby="dst"><form id="fsub"><h2 id="dst">Materie nouă</h2>
  <label>Numele materiei<input id="sname" required maxlength="90" autocomplete="off"></label>
  <label>Profesor (opțional)<input id="sprof" maxlength="80" autocomplete="off"></label>
@@ -140,7 +145,7 @@ const LOCAL=!window.claude&&(location.protocol==='file:'||/(^localhost|^127\.0\.
 const src=i=>LOCAL?urls.get(i)||'':'/_blob/'+i;
 const SB_URL='https://jssvbsdcsuazdtguejgm.supabase.co',SB_KEY='sb_publishable_C0h2J_bFDL3ylF3heh1HFA_9ie_lwdt'; // cheie publică; accesul este limitat de regulile din supabase.sql
 let MAX=(LOCAL?200:32)*1024*1024;const col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
-let db=null,as=null,busy='',cur=null,tab='ex',ed=null,upTo=null,tt;
+let db=null,as=null,busy='',cur=null,tab='ex',mi=null,ed=null,upTo=null,tt;
 const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const all=k=>{const m=new Map(D[k]);for(const[p,v]of pend){const[a,b]=p.split('/');if(a===k)v?m.set(b,v):m.delete(b)}return m};
@@ -183,8 +188,9 @@ function drawHome(){
   $('next').textContent=!ready()?'':n?`Următorul ${KIND[n.n.k][1]}: ${n.s.name}, ${fdate(n.n)}`:l.length?'Adaugă datele examenelor ca să vezi câte zile mai ai.':'Fă câte un caiet pentru fiecare materie din sesiune.';
   $('books').classList.toggle('none',!l.length);
   $('books').innerHTML=l.map(({i,s,n})=>{const e=evs(s),last=!n&&e.every(x=>x.date),o=files(i,'orig').length,v=files(i,'inv'),p=v.length?Math.round(v.reduce((a,[,f])=>a+pct(f),0)/v.length):0;
-   return`<button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b>${e.length>1?e.map(x=>`<small>${KIND[x.k][0]}: ${x.date?esc(fdate(x)):'fără dată'}</small>`).join(''):`<small>${s.date?esc(fdate(s)):'Fără dată de examen'}</small>`}</span>
-   <span class="foot">${n?`<span class="hand big">${when(n.date)}</span>${e.length>1?`până la ${KIND[n.k][1]}<br>`:''}`:last?'<span class="hand big">Susținut</span>':''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>`}).join('')
+   return`<div class="bk"><button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b>${e.length>1?e.map(x=>`<small>${KIND[x.k][0]}: ${x.date?esc(fdate(x)):'fără dată'}</small>`).join(''):`<small>${s.date?esc(fdate(s)):'Fără dată de examen'}</small>`}</span>
+   <span class="foot">${n?`<span class="hand big">${when(n.date)}</span>${e.length>1?`până la ${KIND[n.k][1]}<br>`:''}`:last?'<span class="hand big">Susținut</span>':''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>
+   <button class="dots" id="d-${esc(i)}" data-menu="${esc(i)}" aria-haspopup="menu" aria-expanded="${mi===i}" aria-label="Opțiuni pentru ${esc(s.name)}" title="Opțiuni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`}).join('')
    +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`+(l.length?'':'<span class="ghost" aria-hidden="true"></span>'.repeat(9)):'');
 }
 const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)&&src(f.thumb)?`<img class="th" src="${src(f.thumb)}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
@@ -271,13 +277,25 @@ $('ffile').onsubmit=e=>{e.preventDefault();const n=$('fname').value.trim(),u=$('
   if(o.kind==='link'&&!/^https:\/\//.test(u))return toast('Linkul trebuie să înceapă cu https://');
   save('files',ed.i||id(),{...o,name:n,sec:$('fsec').value,...($('fpartw').hidden?{}:{part:$('fpart').value}),...(o.kind==='link'?{url:u}:{})});$('dfile').close()};
 $('fdel').onclick=()=>{if(!ask($('fdel'),'Sigur? Șterge definitiv'))return;const f=all('files').get(ed.i);$('dfile').close();if(f)kill(ed.i,f).then(usage)};
-$('sdel').onclick=async()=>{const i=ed.i,l=files(i);if(!ask($('sdel'),l.length?`Sigur? Șterge și ${plural(l.length,'fișier','fișiere')}`:'Sigur? Șterge definitiv'))return;
-  $('dsub').close();for(const[k,f]of l)if(!await kill(k,f))return;if(await save('subjects',i,null))nav();usage()};
+const sure=(b,i)=>{const n=files(i).length;return ask(b,n?`Sigur? Șterge și ${plural(n,'fișier','fișiere')}`:'Sigur? Șterge definitiv')};
+async function delSub(i){for(const[k,f]of files(i))if(!await kill(k,f))return;if(await save('subjects',i,null)&&cur===i)nav();usage()}
+$('sdel').onclick=()=>{const i=ed.i;if(!sure($('sdel'),i))return;$('dsub').close();delSub(i)};
+// meniul de pe copertă
+function closeMenu(focus){if(!mi)return;const b=$('d-'+mi);mi=null;$('menu').hidden=true;b?.setAttribute('aria-expanded','false');if(focus)b?.focus()}
+function openMenu(i){const same=mi===i;closeMenu();if(same)return;const s=all('subjects').get(i),b=$('d-'+i);if(!s||!b)return;mi=i;b.setAttribute('aria-expanded','true');
+  const m=$('menu'),r=b.getBoundingClientRect(),n=nextEv(s);$('mcal').hidden=!LOCAL||!n;if(n)$('mcal').textContent=s.col?`Pune în calendar (${KIND[n.k][1]})`:'Pune în calendar';calm($('mdel'),'Șterge materia');m.hidden=false;
+  m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,document.documentElement.clientWidth-m.offsetWidth-8))+scrollX+'px';
+  m.style.top=(r.bottom+m.offsetHeight+8>innerHeight&&r.top>m.offsetHeight+8?r.top-m.offsetHeight-4:r.bottom+4)+scrollY+'px';$('medit').focus()}
+$('medit').onclick=()=>{const i=mi;closeMenu();subDlg(i)};
+$('mcal').onclick=()=>{const i=mi;closeMenu(true);calendar(i,nextEv(all('subjects').get(i))?.k)};
+$('mdel').onclick=()=>{const i=mi;if(!sure($('mdel'),i))return;closeMenu();delSub(i)};
+$('menu').onkeydown=e=>{const l=[...$('menu').children].filter(b=>!b.hidden),k=l.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(k+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}if(e.key==='Escape'){e.stopPropagation();closeMenu(true)}if(e.key==='Tab')closeMenu(true)};
+addEventListener('pointerdown',e=>{if(mi&&!e.target.closest('#menu,.dots'))closeMenu()});addEventListener('resize',()=>closeMenu());addEventListener('hashchange',()=>closeMenu());
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 for(const d of['dsub','dfile'])$(d).addEventListener('close',()=>ed=null);
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.sub)nav(d.sub);else if(b.id==='add')subDlg();else if(b.id==='back')nav();else if(b.id==='edsub')subDlg(cur);else if(b.id==='cal')calendar(cur,tab);else if(d.tab){tab=d.tab;draw()}
+  if(d.menu)openMenu(d.menu);else if(d.sub)nav(d.sub);else if(b.id==='add')subDlg();else if(b.id==='back')nav();else if(b.id==='edsub')subDlg(cur);else if(b.id==='cal')calendar(cur,tab);else if(d.tab){tab=d.tab;draw()}
   else if(d.up){$('pick').dataset.sec=d.up;$('pick').click()}else if(d.link)fileDlg(null,d.link);else if(d.edit)fileDlg(d.edit);
   else if(d.tick){const f=all('files').get(d.tick);if(f)patch(d.tick,{done:!f.done})}else if(d.open)openRead(d.open)});
 $('pick').onchange=()=>{const l=[...$('pick').files];$('pick').value='';if(l.length)upload(l,$('pick').dataset.sec)};
