@@ -77,7 +77,11 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 #pages{flex:1;overflow:auto;padding:14px;position:relative;overscroll-behavior:contain}
 .pg{margin:0 auto 14px;background:#fff;box-shadow:0 2px 8px #0003}.pg canvas,#pages>img{display:block;width:100%}#pages>img{height:auto;margin:auto}
 #rst{padding:40px 16px;text-align:center;font-weight:600}
-@media(max-width:560px){#books{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.book{aspect-ratio:auto;min-height:250px;padding:16px 10px 14px 24px}.book::before{width:14px}.tag{padding:10px}.tag b{font-size:17px}.big{font-size:25px}.star{grid-template-columns:minmax(0,96px) minmax(0,1fr)}.sec{padding:16px}#rname{flex-basis:calc(100% - 110px)}}
+.ghost{border:2px dashed var(--line);border-radius:6px 14px 14px 6px;aspect-ratio:4/5;opacity:.55}
+#books.none{grid-template-rows:auto;grid-auto-rows:0;row-gap:0;overflow:hidden;padding-bottom:0;margin-bottom:40px}
+@media(min-width:1300px){.in{max-width:2600px}#books{grid-template-columns:repeat(auto-fill,minmax(clamp(230px,15.5vw,400px),1fr))}.star{grid-template-columns:minmax(0,clamp(150px,13vw,300px)) minmax(0,1fr);gap:28px}#secs{gap:32px}}
+@media(min-width:1700px){body{font-size:18px}h1{font-size:clamp(46px,3vw,68px)}h2{font-size:27px}#top p,#head p{font-size:20px}.tag b{font-size:26px}.tag small,.foot,.f small,#use{font-size:16px}.big{font-size:42px}.new{font-size:22px}.star h3{font-size:24px}.sec{padding:30px}.th{width:58px;height:76px}#secs{grid-template-columns:1fr 1fr}dialog{width:560px}}
+@media(max-width:560px){#books{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.ghost{aspect-ratio:auto}.book{aspect-ratio:auto;min-height:250px;padding:16px 10px 14px 24px}.book::before{width:14px}.tag{padding:10px}.tag b{font-size:17px}.big{font-size:25px}.star{grid-template-columns:minmax(0,96px) minmax(0,1fr)}.sec{padding:16px}#rname{flex-basis:calc(100% - 110px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="msg" role="status"><div class="in" id="msgt">Se încarcă materiile…</div></div>
@@ -131,7 +135,7 @@ const all=k=>{const m=new Map(D[k]);for(const[p,v]of pend){const[a,b]=p.split('/
 const files=(s,sec)=>[...all('files')].filter(([,f])=>f.sub===s&&(!sec||f.sec===sec)).sort((a,b)=>col.compare(a[1].name,b[1].name));
 const color=s=>COL[s.color]||COL[0];
 const plural=(n,a,b)=>n===1?'1 '+a:n+(n===0||(n%100>0&&n%100<20)?' ':' de ')+b;
-const mb=b=>b<1e6?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';
+const mb=b=>!b?'0 KB':b<1e6?Math.max(1,Math.round(b/1024))+' KB':b<1073741824?(b/1048576).toFixed(1).replace('.',',')+' MB':(b/1073741824).toFixed(1).replace('.',',')+' GB';
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
 function note(t){$('msg').hidden=!t;$('msgt').textContent=t}
 const ready=()=>db&&ok.subjects&&ok.files;
@@ -159,10 +163,11 @@ function draw(){
 function drawHome(){
   const l=order(),n=l.find(([,s])=>s.date&&days(s.date)>=0);
   $('next').textContent=!ready()?'':n?`Următorul examen: ${n[1].name}, ${fdate(n[1])}`:l.length?'Adaugă datele examenelor ca să vezi câte zile mai ai.':'Fă câte un caiet pentru fiecare materie din sesiune.';
+  $('books').classList.toggle('none',!l.length);
   $('books').innerHTML=l.map(([i,s])=>{const o=files(i,'orig').length,v=files(i,'inv'),p=v.length?Math.round(v.reduce((a,[,f])=>a+pct(f),0)/v.length):0;
    return`<button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b><small>${s.date?esc(fdate(s)):'Fără dată de examen'}</small></span>
    <span class="foot">${s.date?`<span class="hand big">${when(s.date)}</span>`:''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>`}).join('')
-   +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`:'');
+   +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`+(l.length?'':'<span class="ghost" aria-hidden="true"></span>'.repeat(9)):'');
 }
 const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)&&src(f.thumb)?`<img class="th" src="${src(f.thumb)}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
 const info=f=>f.kind==='link'?'Link extern':[f.pages&&plural(f.pages,'pagină','pagini'),f.size&&mb(f.size)].filter(Boolean).join(', ');
@@ -256,7 +261,7 @@ async function openRead(i){const f=all('files').get(i);if(!f||!/^[\w-]+$/.test(f
     size(r);jump(r.page);for(const d of P.children)r.obs.observe(d);
     if(!f.pages)patch(i,{pages:r.doc.numPages});
   }catch{if(R===r)P.innerHTML='<p id="rst">PDF-ul nu a putut fi deschis. Verifică internetul sau dacă fișierul are parolă.</p>'}}
-function size(r){const w=Math.min(P.clientWidth-28,900)*r.zoom;for(const d of P.children){d.style.width=w+'px';d.style.height=w*(d.dataset.r||r.ratio)+'px'}}
+function size(r){const w=Math.min(P.clientWidth-28,innerWidth>=1700?1200:900)*r.zoom;for(const d of P.children){d.style.width=w+'px';d.style.height=w*(d.dataset.r||r.ratio)+'px'}}
 function jump(n){const d=P.children[Math.min(Math.max(1,n),R.doc.numPages)-1];if(d)P.scrollTop=d.offsetTop-10;$('rpage').value=d?.dataset.n}
 async function paint(r,d){if(r.done.has(d))return;const o={};r.done.set(d,o);try{const p=await r.doc.getPage(+d.dataset.n);if(r.done.get(d)!==o||R!==r)return;
   const b=p.getViewport({scale:1}),w=d.clientWidth;d.dataset.r=b.height/b.width;d.style.height=w*d.dataset.r+'px';
