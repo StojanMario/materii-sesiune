@@ -218,21 +218,22 @@ async function upload(list,sec){
 async function usage(){try{const u=(await as.list()).usage;$('use').textContent=`Spațiu folosit: ${mb(u.bytes)}`+(u.maxBytes?` din ${mb(u.maxBytes)}`:'')}catch{}}
 async function kill(i,f){if(await save('files',i,null)){for(const a of[f.asset,f.thumb])if(a&&as)try{await as.delete(a)}catch{}return true}return false}
 
-// fișier .ics: examenul și un eveniment de avertizare cu 7 zile înainte, la 9:00 (unele calendare ignoră alarmele importate)
+// fișier .ics: examenul și câte un eveniment de avertizare cu 7 zile și cu o zi înainte, la 9:00 (unele calendare ignoră alarmele importate)
 function ics(i,s){const z=n=>String(n).padStart(2,'0'),[y,m,d]=s.date.split('-').map(Number),[h,mi]=(s.time||'0:0').split(':').map(Number);
   const D8=t=>t.getFullYear()+z(t.getMonth()+1)+z(t.getDate()),DT=t=>D8(t)+'T'+z(t.getHours())+z(t.getMinutes())+'00',tx=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
   const now=new Date,stamp=now.toISOString().replace(/[-:]|\.\d+/g,''),seq=Math.floor(now/6e4)-29e6;
   const ev=(u,a,b,sum,more)=>['BEGIN:VEVENT',`UID:${u}-${i}@materii-sesiune`,'DTSTAMP:'+stamp,'SEQUENCE:'+seq,a,b,'SUMMARY:'+tx(sum),...more,'END:VEVENT'];
   const loc=s.room?['LOCATION:'+tx('Sala '+s.room)]:[],out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//materii-sesiune//RO','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
   out.push(...(s.time?ev('examen','DTSTART:'+DT(new Date(y,m-1,d,h,mi)),'DTEND:'+DT(new Date(y,m-1,d,h+2,mi)),'Examen '+s.name,loc):ev('examen','DTSTART;VALUE=DATE:'+D8(new Date(y,m-1,d)),'DTEND;VALUE=DATE:'+D8(new Date(y,m-1,d+1)),'Examen '+s.name,loc)));
-  const w=new Date(y,m-1,d-7,9),warn=w>now;
-  if(warn)out.push(...ev('avertizare','DTSTART:'+DT(w),'DTEND:'+DT(new Date(y,m-1,d-7,9,15)),'Mai e o săptămână până la examen: '+s.name,['DESCRIPTION:'+tx('Examenul este '+fdate(s)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx('Examen '+s.name+' peste o săptămână'),'TRIGGER:PT0S','END:VALARM']));
+  const warn=[];
+  for(const[n,u,t,l]of[[7,'avertizare','Mai e o săptămână până la examen: ','peste o săptămână'],[1,'avertizare-1','Mâine ai examen: ','mâine']]){const w=new Date(y,m-1,d-n,9);if(w<=now)continue;warn.push(n);
+    out.push(...ev(u,'DTSTART:'+DT(w),'DTEND:'+DT(new Date(y,m-1,d-n,9,15)),t+s.name,['DESCRIPTION:'+tx('Examenul este '+fdate(s)+(s.room?', sala '+s.room:'')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx('Examen '+s.name+' '+l),'TRIGGER:PT0S','END:VALARM']))}
   out.push('END:VCALENDAR');
   const enc=new TextEncoder,fold=l=>{let r='',n=0;for(const c of l){const k=enc.encode(c).length;if(n+k>73){r+='\r\n ';n=1}r+=c;n+=k}return r};
   return{text:out.map(fold).join('\r\n')+'\r\n',warn}}
 function calendar(i){const s=all('subjects').get(i);if(!s?.date)return;const{text,warn}=ics(i,s),a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));
   a.href=u;a.download='examen-'+(s.name.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'materie')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);
-  toast('Deschide fișierul descărcat și salvează-l în calendar.'+(warn?'':' Mai e mai puțin de o săptămână, așa că am pus doar examenul.'))}
+  toast('Deschide fișierul descărcat și salvează-l în calendar.'+(warn.length===2?'':warn.length?' Mai e mai puțin de o săptămână, așa că te anunță doar cu o zi înainte.':' Examenul e prea aproape pentru avertizări, așa că am pus doar examenul.'))}
 
 // dialoguri
 $('cols').innerHTML=COL.map((c,i)=>`<label><input type="radio" name="col" value="${i}" aria-label="${CN[i]}" style="--k:${c}"></label>`).join('');
