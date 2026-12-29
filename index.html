@@ -183,6 +183,7 @@ function drawSub(s){
   $('head').style.setProperty('--c',color(s));$('secs').style.setProperty('--c',color(s));
   $('head').innerHTML=`<div class="in"><div class="row"><button id="back">Toate materiile</button><button id="edsub">Modifică materia</button></div><h1>${esc(s.name)}</h1><p>${s.date?`Examen ${esc(fdate(s))} (${when(s.date).toLowerCase()})`:'Fără dată de examen'}${s.room?', sala '+esc(s.room):''}</p>${s.prof?`<p>Profesor: ${esc(s.prof)}</p>`:''}</div>`;
   $('secs').innerHTML=Object.entries(SEC).map(([k,[t,d]])=>{const l=files(cur,k),one=k==='inv'&&l.length;
+   if(one){const n=l.findIndex(([,f])=>!f.done);if(n>0)l.unshift(...l.splice(n,1))} // mare apare primul PDF neterminat
    return`<section class="sec" data-sec="${k}"><h2>${t}</h2><p>${d}</p>${one?l.slice(0,1).map(star).join('')+'<br>':''}
    <div class="row"><button class="${one?'':'go'}" id="up-${k}" data-up="${k}" ${as&&!busy?'':'disabled'}>${busy&&upTo?.sec===k?esc(busy):k==='inv'&&!l.length?'Încarcă PDF-ul':'Încarcă fișiere'}</button><button id="ln-${k}" data-link="${k}">Adaugă link</button></div>
    ${l.length>(one?1:0)?`<ul>${l.slice(one?1:0).map(item).join('')}</ul>`:l.length?'':`<div class="void">${k==='inv'?'Pune aici rezumatul sau PDF-ul tău de învățat.':'Trage aici PDF-urile cu cursuri.'}</div>`}</section>`}).join('');
