@@ -1,5 +1,5 @@
 -- Rulează o singură dată în Supabase: SQL Editor → New query → Run.
--- Adaugă doar un tabel și un spațiu de fișiere noi; nu atinge datele site-ului de șah.
+-- Adaugă un tabel și un spațiu de fișiere; poate fi rulat din nou fără să piardă date.
 
 create table if not exists public.materii_docs (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,

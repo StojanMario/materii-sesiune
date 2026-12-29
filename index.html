@@ -107,8 +107,8 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
  <label>Secțiune<select id="fsec"><option value="orig">Cursuri originale</option><option value="inv">PDF de învățat</option></select></label>
  <div class="row end"><button type="button" class="del" id="fdel">Șterge</button><button type="button" data-x>Renunță</button><button class="go">Salvează</button></div></form></dialog>
 <dialog id="dlog" aria-labelledby="dlt"><form id="flog"><h2 id="dlt">Contul tău</h2>
- <p class="soft" style="margin-top:8px">Materiile și fișierele se salvează în cont și apar pe orice dispozitiv pe care te conectezi. Merge și contul de pe site-ul de șah.</p>
- <button type="button" id="google" style="width:100%;margin-top:16px">Continuă cu Google</button>
+ <p class="soft" style="margin-top:8px">Materiile și fișierele se salvează în cont și apar pe orice dispozitiv pe care te conectezi.</p>
+ <button type="button" id="google" hidden style="width:100%;margin-top:16px">Continuă cu Google</button>
  <label>Email<input id="lmail" type="email" required autocomplete="email"></label>
  <label>Parolă (minimum 6 caractere)<input id="lpass" type="password" required minlength="6" autocomplete="current-password"></label>
  <p id="lerr" role="status"></p>
@@ -122,7 +122,7 @@ const SEC={orig:['Cursuri originale','Materialele de la profesor, așa cum le-ai
 // În Claude datele stau în contul Claude. În rest: în contul Supabase dacă ești conectat, altfel în browser (IndexedDB).
 const LOCAL=!window.claude&&(location.protocol==='file:'||/(^localhost|^127\.0\.0\.1|\.github\.io)$/.test(location.hostname)),urls=new Map;
 const src=i=>LOCAL?urls.get(i)||'':'/_blob/'+i;
-const SB_URL='https://naynjphqfpxznbjayxpw.supabase.co',SB_KEY='sb_publishable_94ka-HF_3qe_GK4Fpd2w1w_tCHmR5qJ'; // cheie publică; accesul este limitat de regulile din supabase.sql
+const SB_URL='https://jssvbsdcsuazdtguejgm.supabase.co',SB_KEY='sb_publishable_C0h2J_bFDL3ylF3heh1HFA_9ie_lwdt'; // cheie publică; accesul este limitat de regulile din supabase.sql
 let MAX=(LOCAL?200:32)*1024*1024;const col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
 let db=null,as=null,busy='',cur=null,ed=null,upTo=null,tt;
 const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
@@ -367,6 +367,7 @@ async function boot(){
   $('acct').hidden=false;$('login').hidden=true;
   try{await new Promise((r,j)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';x.onload=r;x.onerror=j;document.head.append(x)});
     sb=supabase.createClient(SB_URL,SB_KEY)}catch{await session(null);return toast('Contul nu este disponibil acum. Verifică internetul și reîncarcă pagina.')}
+  fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(c=>$('google').hidden=!c.external?.google).catch(()=>{}); // butonul Google apare doar dacă este activat în Supabase
   sb.auth.onAuthStateChange((e,s)=>setTimeout(()=>session(s?.user)))}
 const HERE=location.origin+location.pathname,lerr=t=>$('lerr').textContent=t;
 const why=e=>({invalid_credentials:'Email sau parolă greșită.',email_not_confirmed:'Confirmă întâi adresa din emailul primit.',user_already_exists:'Există deja un cont cu acest email. Apasă „Conectare”.',weak_password:'Parola este prea slabă.',over_email_send_rate_limit:'Prea multe încercări. Așteaptă puțin.'})[e.code]||'Nu a mers: '+e.message;
