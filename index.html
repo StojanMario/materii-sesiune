@@ -68,7 +68,7 @@ label input,label select{display:block;width:100%;min-height:46px;margin-top:4px
 #tabs{display:flex;gap:6px;margin:20px 0 -30px}#tabs button{flex:0 1 240px;border-radius:12px 12px 0 0;border-bottom:0;text-align:left;padding:10px 16px;line-height:1.3}#tabs small{display:block;font-weight:400;font-size:14px}
 #head #tabs [aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6px}
-#cols label{margin:0;width:44px;height:44px;position:relative}#cols input{position:absolute;inset:0;margin:0;width:44px;height:44px;min-height:0;appearance:none;border:3px solid var(--card);border-radius:50%;background:var(--k);cursor:pointer}#cols input:checked{box-shadow:0 0 0 3px var(--ink)}
+#cols{gap:6px}#cols label{margin:0;width:44px;height:44px;position:relative}#cols input{position:absolute;inset:0;margin:0;width:44px;height:44px;min-height:0;appearance:none;border:3px solid var(--card);border-radius:50%;background:var(--k);cursor:pointer;box-shadow:inset 0 0 0 1px #fff6}#cols input:checked{box-shadow:0 0 0 3px var(--ink)}
 .end{margin-top:22px;justify-content:flex-end}.end .del{margin-right:auto}
 #toast{position:fixed;z-index:9;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;width:max-content;max-width:calc(100vw - 32px)}
 /* cititor */
@@ -130,7 +130,10 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 <div id="toast" role="status" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const COL=['#1f3bb3','#c4142f','#147a43','#8a2f9c','#b34700','#00707f','#c2185b','#4a4f63'],CN=['Albastru','Roșu','Verde','Mov','Portocaliu','Turcoaz','Roz','Gri'];
+const COL=['#1f3bb3','#c4142f','#147a43','#8a2f9c','#b34700','#00707f','#c2185b','#4a4f63',
+  '#1769c2','#12235c','#5b3fd1','#4b1f6f','#a3238e','#8e1230','#c03a2b','#8a5a00','#6b3f22','#5f6b12','#0b5135','#1c1d24'],
+  CN=['Albastru','Roșu','Verde','Mov','Portocaliu','Turcoaz','Roz','Gri','Albastru deschis','Bleumarin','Violet','Mov închis','Magenta','Vișiniu','Cărămiziu','Muștar','Maro','Oliv','Verde închis','Negru'],
+  CO=[13,1,14,4,15,16,17,2,18,5,8,0,9,10,3,11,12,6,7,19]; // ordinea în formular; pozițiile din COL sunt salvate la materii, deci culorile noi se adaugă doar la final
 const SEC={orig:['Cursuri originale','Materialele de la profesor, așa cum le-ai primit.'],inv:['PDF de învățat','Materialul din care înveți efectiv.']};
 // În Claude datele stau în contul Claude. În rest: în contul Supabase dacă ești conectat, altfel în browser (IndexedDB).
 const LOCAL=!window.claude&&(location.protocol==='file:'||/(^localhost|^127\.0\.0\.1|\.github\.io)$/.test(location.hostname)),urls=new Map;
@@ -250,13 +253,13 @@ function calendar(i,k){const o=all('subjects').get(i),e=o&&evs(o).find(x=>x.k===
   toast('Deschide fișierul descărcat și salvează-l în calendar.'+(warn.length===2?'':warn.length?' Mai e mai puțin de o săptămână, așa că te anunță doar cu o zi înainte.':' E prea aproape pentru avertizări, așa că am pus doar data.'))}
 
 // dialoguri
-$('cols').innerHTML=COL.map((c,i)=>`<label><input type="radio" name="col" value="${i}" aria-label="${CN[i]}" style="--k:${c}"></label>`).join('');
+$('cols').innerHTML=CO.map(i=>`<label><input type="radio" name="col" value="${i}" aria-label="${CN[i]}" title="${CN[i]}" style="--k:${COL[i]}"></label>`).join('');
 const ask=(b,t)=>{if(b.dataset.s){return true}b.dataset.s=1;b.textContent=t;return false},calm=(b,t)=>{delete b.dataset.s;b.textContent=t};
-function subDlg(i){const s=i?all('subjects').get(i):{color:all('subjects').size%COL.length};ed={d:'dsub',i};
+function subDlg(i){const s=i?all('subjects').get(i):{color:(u=>COL.findIndex((_,k)=>!u.has(k)))(new Set([...all('subjects').values()].map(x=>+x.color||0)))};ed={d:'dsub',i};
   $('dst').textContent=i?'Modifică materia':'Materie nouă';$('sok').textContent=i?'Salvează':'Creează';calm($('sdel'),'Șterge materia');$('sdel').hidden=!i;
   for(const k of['name','prof','date','time','room','cdate','ctime','croom'])$('s'+k).value=s[k]||'';
   $('scol').checked=!!s.col;$('colbox').hidden=!s.col;
-  document.querySelector(`#cols input[value="${+s.color||0}"]`).checked=true;$('dsub').showModal();$('sname').focus()}
+  document.querySelector(`#cols input[value="${COL[s.color]?+s.color:0}"]`).checked=true;$('dsub').showModal();$('sname').focus()}
 function fileDlg(i,sec){const f=i?all('files').get(i):{kind:'link',sec};if(!f)return;ed={d:'dfile',i,sec};
   $('dft').textContent=i?'Modifică':'Link nou';calm($('fdel'),'Șterge');$('fdel').hidden=!i;$('furlw').hidden=f.kind!=='link';$('furl').required=f.kind==='link';
   $('fname').value=f.name||'';$('furl').value=f.url||'';$('fsec').value=f.sec;$('fpartw').hidden=!all('subjects').get(cur)?.col;$('fpart').value=i?partOf(f):tab;$('dfile').showModal()}
