@@ -114,9 +114,9 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
  <label>Numele materiei<input id="sname" required maxlength="90" autocomplete="off"></label>
  <label>Profesor (opțional)<input id="sprof" maxlength="80" autocomplete="off"></label>
  <fieldset><legend>Ce ai la această materie?</legend><div id="has"><label><input type="radio" name="has" value="ex"><span>Examen</span></label><label><input type="radio" name="has" value="col"><span>Colocviu</span></label><label><input type="radio" name="has" value="both"><span>Ambele</span></label></div></fieldset>
- <div id="exbox"><div class="two"><label>Data examenului<input id="sdate" type="date"></label><label>Ora<input id="stime" type="time"></label></div>
+ <div id="exbox"><div class="two"><label>Data examenului<input id="sdate" type="date"></label><label>Ora<input id="stime" inputmode="numeric" maxlength="5" placeholder="14:30" autocomplete="off"></label></div>
  <label>Sala examenului (opțional)<input id="sroom" maxlength="60" autocomplete="off"></label></div>
- <div id="colbox" hidden><div class="two"><label>Data colocviului<input id="scdate" type="date"></label><label>Ora<input id="sctime" type="time"></label></div>
+ <div id="colbox" hidden><div class="two"><label>Data colocviului<input id="scdate" type="date"></label><label>Ora<input id="sctime" inputmode="numeric" maxlength="5" placeholder="14:30" autocomplete="off"></label></div>
  <label>Sala colocviului (opțional)<input id="scroom" maxlength="60" autocomplete="off"></label></div>
  <fieldset><legend>Culoarea caietului</legend><div class="row" id="cols"></div></fieldset>
  <div class="row end"><button type="button" class="del" id="sdel">Șterge materia</button><button type="button" data-x>Renunță</button><button class="go" id="sok">Creează</button></div></form></dialog>
@@ -273,10 +273,14 @@ function fileDlg(i,sec){const f=i?all('files').get(i):{kind:'link',sec};if(!f)re
   $('dft').textContent=i?'Modifică':'Link nou';calm($('fdel'),'Șterge');$('fdel').hidden=!i;$('furlw').hidden=f.kind!=='link';$('furl').required=f.kind==='link';
   $('fname').value=f.name||'';$('furl').value=f.url||'';$('fsec').value=f.sec;$('fpartw').hidden=has(all('subjects').get(cur))!=='both';$('fpart').value=i?partOf(f):tab;$('dfile').showModal()}
 const getHas=()=>document.querySelector('#has input:checked').value;
-function setHas(v){document.querySelector(`#has input[value="${v}"]`).checked=true;$('exbox').hidden=v==='col';$('colbox').hidden=v==='ex'}
+function setHas(v){for(const k of['stime','sctime'])$(k).setCustomValidity('');document.querySelector(`#has input[value="${v}"]`).checked=true;$('exbox').hidden=v==='col';$('colbox').hidden=v==='ex'}
+// ora în format de 24 de ore, oricare ar fi limba browserului: 9 → 09:00, 930 → 09:30
+const time24=v=>{v=v.trim();if(!v)return'';const m=/^(\d{1,2})(?:[:.,\s]?(\d{2}))?$/.exec(v);return m&&+m[1]<24&&+(m[2]||0)<60?m[1].padStart(2,'0')+':'+(m[2]||'00'):null};
+for(const k of['stime','sctime']){const e=$(k),fix=()=>{const t=time24(e.value);e.setCustomValidity(t===null?'Scrie ora între 00:00 și 23:59, de exemplu 14:30.':'');if(t)e.value=t};
+  e.onchange=fix;e.oninput=()=>{e.setCustomValidity('');if(/^\d{4}$/.test(e.value))fix()}}
 $('has').onchange=()=>setHas(getHas());
 $('fsub').onsubmit=async e=>{e.preventDefault();const n=$('sname').value.trim();if(!n||!ready())return;const i=ed.i||id(),o=ed.i?all('subjects').get(i):{at:Date.now()};
-  const v={...o,name:n,prof:$('sprof').value.trim(),date:$('sdate').value,time:$('stime').value,room:$('sroom').value.trim(),col:getHas()!=='ex',noex:getHas()==='col',cdate:$('scdate').value,ctime:$('sctime').value,croom:$('scroom').value.trim(),color:+document.querySelector('#cols input:checked').value};
+  const v={...o,name:n,prof:$('sprof').value.trim(),date:$('sdate').value,time:time24($('stime').value)||'',room:$('sroom').value.trim(),col:getHas()!=='ex',noex:getHas()==='col',cdate:$('scdate').value,ctime:time24($('sctime').value)||'',croom:$('scroom').value.trim(),color:+document.querySelector('#cols input:checked').value};
   const isNew=!ed.i;$('dsub').close();const p=save('subjects',i,v);if(isNew&&await p)nav(i)};
 $('ffile').onsubmit=e=>{e.preventDefault();const n=$('fname').value.trim(),u=$('furl').value.trim();if(!n)return;const o=ed.i?all('files').get(ed.i):{sub:cur,kind:'link',done:false,at:Date.now()};if(!o)return;
   if(o.kind==='link'&&!/^https:\/\//.test(u))return toast('Linkul trebuie să înceapă cu https://');
