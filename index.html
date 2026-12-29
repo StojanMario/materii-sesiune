@@ -68,7 +68,9 @@ dialog::backdrop{background:#0a0f2799}
 label{display:block;font-weight:600;margin-top:14px}
 label input,label select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.chk{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.chk input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--act)}
+#has{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--line);border-radius:10px;overflow:hidden}#has label{margin:0;position:relative}
+#has input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#has span{display:grid;place-items:center;min-height:44px;font-weight:600}
+#has input:checked+span{background:var(--act);color:var(--onact)}#has input:focus-visible+span{outline:3px solid var(--act);outline-offset:-6px;outline-color:currentColor}
 #tabs{display:flex;gap:6px;margin:20px 0 -30px}#tabs button{flex:0 1 240px;border-radius:12px 12px 0 0;border-bottom:0;text-align:left;padding:10px 16px;line-height:1.3}#tabs small{display:block;font-weight:400;font-size:14px}
 #head #tabs [aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6px}
@@ -111,9 +113,9 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 <dialog id="dsub" aria-labelledby="dst"><form id="fsub"><h2 id="dst">Materie nouă</h2>
  <label>Numele materiei<input id="sname" required maxlength="90" autocomplete="off"></label>
  <label>Profesor (opțional)<input id="sprof" maxlength="80" autocomplete="off"></label>
- <div class="two"><label>Data examenului<input id="sdate" type="date"></label><label>Ora<input id="stime" type="time"></label></div>
- <label>Sala (opțional)<input id="sroom" maxlength="60" autocomplete="off"></label>
- <label class="chk"><input id="scol" type="checkbox"> Am și colocviu la această materie</label>
+ <fieldset><legend>Ce ai la această materie?</legend><div id="has"><label><input type="radio" name="has" value="ex"><span>Examen</span></label><label><input type="radio" name="has" value="col"><span>Colocviu</span></label><label><input type="radio" name="has" value="both"><span>Ambele</span></label></div></fieldset>
+ <div id="exbox"><div class="two"><label>Data examenului<input id="sdate" type="date"></label><label>Ora<input id="stime" type="time"></label></div>
+ <label>Sala examenului (opțional)<input id="sroom" maxlength="60" autocomplete="off"></label></div>
  <div id="colbox" hidden><div class="two"><label>Data colocviului<input id="scdate" type="date"></label><label>Ora<input id="sctime" type="time"></label></div>
  <label>Sala colocviului (opțional)<input id="scroom" maxlength="60" autocomplete="off"></label></div>
  <fieldset><legend>Culoarea caietului</legend><div class="row" id="cols"></div></fieldset>
@@ -149,12 +151,13 @@ let db=null,as=null,busy='',cur=null,tab='ex',mi=null,ed=null,upTo=null,tt;
 const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const all=k=>{const m=new Map(D[k]);for(const[p,v]of pend){const[a,b]=p.split('/');if(a===k)v?m.set(b,v):m.delete(b)}return m};
-// o materie poate avea examen și colocviu; fișierele fără „part” țin de examen
+// o materie poate avea examen (implicit), colocviu (col) sau doar colocviu (col + noex); fișierele fără „part” țin de examen
 const KIND={ex:['Examen','examen'],col:['Colocviu','colocviu']};
-const evs=s=>[{k:'ex',date:s.date,time:s.time,room:s.room},...(s.col?[{k:'col',date:s.cdate,time:s.ctime,room:s.croom}]:[])];
+const evs=s=>[...(s.col&&s.noex?[]:[{k:'ex',date:s.date,time:s.time,room:s.room}]),...(s.col?[{k:'col',date:s.cdate,time:s.ctime,room:s.croom}]:[])];
 const byDate=(a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'');
 const nextEv=s=>evs(s).filter(e=>e.date&&days(e.date)>=0).sort(byDate)[0];
-const partOf=f=>f.part==='col'&&all('subjects').get(f.sub)?.col?'col':'ex';
+const has=s=>s?.col?s.noex?'col':'both':'ex';
+const partOf=f=>{const h=has(all('subjects').get(f.sub));return h==='both'?f.part==='col'?'col':'ex':h};
 const files=(s,sec,part)=>[...all('files')].filter(([,f])=>f.sub===s&&(!sec||f.sec===sec)&&(!part||partOf(f)===part)).sort((a,b)=>col.compare(a[1].name,b[1].name));
 const color=s=>COL[s.color]||COL[0];
 const plural=(n,a,b)=>n===1?'1 '+a:n+(n===0||(n%100>0&&n%100<20)?' ':' de ')+b;
@@ -188,8 +191,8 @@ function drawHome(){
   $('next').textContent=!ready()?'':n?`Următorul ${KIND[n.n.k][1]}: ${n.s.name}, ${fdate(n.n)}`:l.length?'Adaugă datele examenelor ca să vezi câte zile mai ai.':'Fă câte un caiet pentru fiecare materie din sesiune.';
   $('books').classList.toggle('none',!l.length);
   $('books').innerHTML=l.map(({i,s,n})=>{const e=evs(s),last=!n&&e.every(x=>x.date),o=files(i,'orig').length,v=files(i,'inv'),p=v.length?Math.round(v.reduce((a,[,f])=>a+pct(f),0)/v.length):0;
-   return`<div class="bk"><button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b>${e.length>1?e.map(x=>`<small>${KIND[x.k][0]}: ${x.date?esc(fdate(x)):'fără dată'}</small>`).join(''):`<small>${s.date?esc(fdate(s)):'Fără dată de examen'}</small>`}</span>
-   <span class="foot">${n?`<span class="hand big">${when(n.date)}</span>${e.length>1?`până la ${KIND[n.k][1]}<br>`:''}`:last?'<span class="hand big">Susținut</span>':''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>
+   return`<div class="bk"><button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b>${e.length>1?e.map(x=>`<small>${KIND[x.k][0]}: ${x.date?esc(fdate(x)):'fără dată'}</small>`).join(''):`<small>${e[0].date?(e[0].k==='col'?'Colocviu: ':'')+esc(fdate(e[0])):`Fără dată de ${KIND[e[0].k][1]}`}</small>`}</span>
+   <span class="foot">${n?`<span class="hand big">${when(n.date)}</span>${s.col?`până la ${KIND[n.k][1]}<br>`:''}`:last?'<span class="hand big">Susținut</span>':''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>
    <button class="dots" id="d-${esc(i)}" data-menu="${esc(i)}" aria-haspopup="menu" aria-expanded="${mi===i}" aria-label="Opțiuni pentru ${esc(s.name)}" title="Opțiuni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`}).join('')
    +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`+(l.length?'':'<span class="ghost" aria-hidden="true"></span>'.repeat(9)):'');
 }
@@ -203,7 +206,7 @@ function star([i,f]){const p=pct(f);return`<div class="star">${thumb(f)}<div><h3
  <div class="row">${opener(i,f,f.kind==='link'?'Deschide linkul':f.page>1&&!f.done?'Continuă':'Deschide','btn go')}<button class="tick" id="t-${esc(i)}" data-tick="${esc(i)}" aria-pressed="${!!f.done}" aria-label="Învățat" title="Învățat">✓</button><button class="more" id="e-${esc(i)}" data-edit="${esc(i)}" aria-label="Modifică" title="Modifică">⋯</button></div></div></div>`}
 function drawSub(s){
   $('head').style.setProperty('--c',color(s));$('secs').style.setProperty('--c',color(s));
-  const E=evs(s);if(!E.some(e=>e.k===tab))tab='ex';const e=E.find(x=>x.k===tab),two=E.length>1;
+  const E=evs(s);if(!E.some(e=>e.k===tab))tab=E[0].k;const e=E.find(x=>x.k===tab),two=E.length>1;
   $('head').innerHTML=`<div class="in"><div class="row"><button id="back">Toate materiile</button><button id="edsub">Modifică materia</button></div><h1>${esc(s.name)}</h1><p>${e.date?`${KIND[tab][0]} ${esc(fdate(e))} (${when(e.date).toLowerCase()})`:`Fără dată de ${KIND[tab][1]}`}${e.room?', sala '+esc(e.room):''}</p>${s.prof?`<p>Profesor: ${esc(s.prof)}</p>`:''}${LOCAL&&e.date&&days(e.date)>=0?'<button id="cal" style="margin-top:16px">Pune în calendar</button>':''}${two?`<div id="tabs" role="tablist" aria-label="Examen sau colocviu">${E.map(x=>`<button role="tab" id="tab-${x.k}" data-tab="${x.k}" aria-selected="${x.k===tab}" aria-controls="secs">${KIND[x.k][0]}<small>${x.date?when(x.date):'Fără dată'}</small></button>`).join('')}</div>`:''}</div>`;
   $('secs').innerHTML=Object.entries(SEC).map(([k,[t,d]])=>{const l=files(cur,k,tab),one=k==='inv'&&l.length;
    if(one){const n=l.findIndex(([,f])=>!f.done);if(n>0)l.unshift(...l.splice(n,1))} // mare apare primul PDF neterminat
@@ -264,14 +267,16 @@ const ask=(b,t)=>{if(b.dataset.s){return true}b.dataset.s=1;b.textContent=t;retu
 function subDlg(i){const s=i?all('subjects').get(i):{color:(u=>COL.findIndex((_,k)=>!u.has(k)))(new Set([...all('subjects').values()].map(x=>+x.color||0)))};ed={d:'dsub',i};
   $('dst').textContent=i?'Modifică materia':'Materie nouă';$('sok').textContent=i?'Salvează':'Creează';calm($('sdel'),'Șterge materia');$('sdel').hidden=!i;
   for(const k of['name','prof','date','time','room','cdate','ctime','croom'])$('s'+k).value=s[k]||'';
-  $('scol').checked=!!s.col;$('colbox').hidden=!s.col;
+  setHas(has(s));
   document.querySelector(`#cols input[value="${COL[s.color]?+s.color:0}"]`).checked=true;$('dsub').showModal();$('sname').focus()}
 function fileDlg(i,sec){const f=i?all('files').get(i):{kind:'link',sec};if(!f)return;ed={d:'dfile',i,sec};
   $('dft').textContent=i?'Modifică':'Link nou';calm($('fdel'),'Șterge');$('fdel').hidden=!i;$('furlw').hidden=f.kind!=='link';$('furl').required=f.kind==='link';
-  $('fname').value=f.name||'';$('furl').value=f.url||'';$('fsec').value=f.sec;$('fpartw').hidden=!all('subjects').get(cur)?.col;$('fpart').value=i?partOf(f):tab;$('dfile').showModal()}
-$('scol').onchange=()=>$('colbox').hidden=!$('scol').checked;
+  $('fname').value=f.name||'';$('furl').value=f.url||'';$('fsec').value=f.sec;$('fpartw').hidden=has(all('subjects').get(cur))!=='both';$('fpart').value=i?partOf(f):tab;$('dfile').showModal()}
+const getHas=()=>document.querySelector('#has input:checked').value;
+function setHas(v){document.querySelector(`#has input[value="${v}"]`).checked=true;$('exbox').hidden=v==='col';$('colbox').hidden=v==='ex'}
+$('has').onchange=()=>setHas(getHas());
 $('fsub').onsubmit=async e=>{e.preventDefault();const n=$('sname').value.trim();if(!n||!ready())return;const i=ed.i||id(),o=ed.i?all('subjects').get(i):{at:Date.now()};
-  const v={...o,name:n,prof:$('sprof').value.trim(),date:$('sdate').value,time:$('stime').value,room:$('sroom').value.trim(),col:$('scol').checked,cdate:$('scdate').value,ctime:$('sctime').value,croom:$('scroom').value.trim(),color:+document.querySelector('#cols input:checked').value};
+  const v={...o,name:n,prof:$('sprof').value.trim(),date:$('sdate').value,time:$('stime').value,room:$('sroom').value.trim(),col:getHas()!=='ex',noex:getHas()==='col',cdate:$('scdate').value,ctime:$('sctime').value,croom:$('scroom').value.trim(),color:+document.querySelector('#cols input:checked').value};
   const isNew=!ed.i;$('dsub').close();const p=save('subjects',i,v);if(isNew&&await p)nav(i)};
 $('ffile').onsubmit=e=>{e.preventDefault();const n=$('fname').value.trim(),u=$('furl').value.trim();if(!n)return;const o=ed.i?all('files').get(ed.i):{sub:cur,kind:'link',done:false,at:Date.now()};if(!o)return;
   if(o.kind==='link'&&!/^https:\/\//.test(u))return toast('Linkul trebuie să înceapă cu https://');
@@ -441,8 +446,8 @@ $('logout').onclick=async()=>{if(busy)return toast('Așteaptă să se termine î
 
 const F=['sname','sprof','sdate','stime','sroom','fname','furl','fsec','scdate','sctime','scroom','fpart'];let back=null;
 function restore(){const b=back;if(!b||!ready())return;back=null;if(b.r)openRead(b.r);if(!b.ed)return;const e=b.ed;if(e.i&&!all(e.d==='dsub'?'subjects':'files').has(e.i))return;
-  e.d==='dsub'?subDlg(e.i):fileDlg(e.i,e.sec);for(const k of F)$(k).value=b.v[k]??'';$('scol').checked=!!b.k;$('colbox').hidden=!b.k;const c=document.querySelector(`#cols input[value="${+b.c||0}"]`);if(c)c.checked=true}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({ed,r:R?.i,c:document.querySelector('#cols input:checked')?.value,k:$('scol').checked,v:Object.fromEntries(F.map(k=>[k,$(k).value]))}));
+  e.d==='dsub'?subDlg(e.i):fileDlg(e.i,e.sec);for(const k of F)$(k).value=b.v[k]??'';setHas(['ex','col','both'].includes(b.k)?b.k:'ex');const c=document.querySelector(`#cols input[value="${+b.c||0}"]`);if(c)c.checked=true}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({ed,r:R?.i,c:document.querySelector('#cols input:checked')?.value,k:document.querySelector('#has input:checked')?.value,v:Object.fromEntries(F.map(k=>[k,$(k).value]))}));
 const start=d=>{if(d?.ed||d?.r)back=d;restore()};hot?.ready?hot.ready(start):start(hot?.data);
 
 addEventListener('hashchange',route);route();
