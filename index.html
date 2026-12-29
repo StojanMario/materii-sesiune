@@ -181,7 +181,7 @@ function star([i,f]){const p=pct(f);return`<div class="star">${thumb(f)}<div><h3
  <div class="row">${opener(i,f,f.kind==='link'?'Deschide linkul':f.page>1&&!f.done?'Continuă':'Deschide','btn go')}<button class="tick" id="t-${esc(i)}" data-tick="${esc(i)}" aria-pressed="${!!f.done}" aria-label="Învățat" title="Învățat">✓</button><button class="more" id="e-${esc(i)}" data-edit="${esc(i)}" aria-label="Modifică" title="Modifică">⋯</button></div></div></div>`}
 function drawSub(s){
   $('head').style.setProperty('--c',color(s));$('secs').style.setProperty('--c',color(s));
-  $('head').innerHTML=`<div class="in"><div class="row"><button id="back">Toate materiile</button><button id="edsub">Modifică materia</button></div><h1>${esc(s.name)}</h1><p>${s.date?`Examen ${esc(fdate(s))} (${when(s.date).toLowerCase()})`:'Fără dată de examen'}${s.room?', sala '+esc(s.room):''}</p>${s.prof?`<p>Profesor: ${esc(s.prof)}</p>`:''}</div>`;
+  $('head').innerHTML=`<div class="in"><div class="row"><button id="back">Toate materiile</button><button id="edsub">Modifică materia</button></div><h1>${esc(s.name)}</h1><p>${s.date?`Examen ${esc(fdate(s))} (${when(s.date).toLowerCase()})`:'Fără dată de examen'}${s.room?', sala '+esc(s.room):''}</p>${s.prof?`<p>Profesor: ${esc(s.prof)}</p>`:''}${LOCAL&&s.date&&days(s.date)>=0?'<button id="cal" style="margin-top:16px">Pune în calendar</button>':''}</div>`;
   $('secs').innerHTML=Object.entries(SEC).map(([k,[t,d]])=>{const l=files(cur,k),one=k==='inv'&&l.length;
    if(one){const n=l.findIndex(([,f])=>!f.done);if(n>0)l.unshift(...l.splice(n,1))} // mare apare primul PDF neterminat
    return`<section class="sec" data-sec="${k}"><h2>${t}</h2><p>${d}</p>${one?l.slice(0,1).map(star).join('')+'<br>':''}
@@ -218,6 +218,22 @@ async function upload(list,sec){
 async function usage(){try{const u=(await as.list()).usage;$('use').textContent=`Spațiu folosit: ${mb(u.bytes)}`+(u.maxBytes?` din ${mb(u.maxBytes)}`:'')}catch{}}
 async function kill(i,f){if(await save('files',i,null)){for(const a of[f.asset,f.thumb])if(a&&as)try{await as.delete(a)}catch{}return true}return false}
 
+// fișier .ics: examenul și un eveniment de avertizare cu 7 zile înainte, la 9:00 (unele calendare ignoră alarmele importate)
+function ics(i,s){const z=n=>String(n).padStart(2,'0'),[y,m,d]=s.date.split('-').map(Number),[h,mi]=(s.time||'0:0').split(':').map(Number);
+  const D8=t=>t.getFullYear()+z(t.getMonth()+1)+z(t.getDate()),DT=t=>D8(t)+'T'+z(t.getHours())+z(t.getMinutes())+'00',tx=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
+  const now=new Date,stamp=now.toISOString().replace(/[-:]|\.\d+/g,''),seq=Math.floor(now/6e4)-29e6;
+  const ev=(u,a,b,sum,more)=>['BEGIN:VEVENT',`UID:${u}-${i}@materii-sesiune`,'DTSTAMP:'+stamp,'SEQUENCE:'+seq,a,b,'SUMMARY:'+tx(sum),...more,'END:VEVENT'];
+  const loc=s.room?['LOCATION:'+tx('Sala '+s.room)]:[],out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//materii-sesiune//RO','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  out.push(...(s.time?ev('examen','DTSTART:'+DT(new Date(y,m-1,d,h,mi)),'DTEND:'+DT(new Date(y,m-1,d,h+2,mi)),'Examen '+s.name,loc):ev('examen','DTSTART;VALUE=DATE:'+D8(new Date(y,m-1,d)),'DTEND;VALUE=DATE:'+D8(new Date(y,m-1,d+1)),'Examen '+s.name,loc)));
+  const w=new Date(y,m-1,d-7,9),warn=w>now;
+  if(warn)out.push(...ev('avertizare','DTSTART:'+DT(w),'DTEND:'+DT(new Date(y,m-1,d-7,9,15)),'Mai e o săptămână până la examen: '+s.name,['DESCRIPTION:'+tx('Examenul este '+fdate(s)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx('Examen '+s.name+' peste o săptămână'),'TRIGGER:PT0S','END:VALARM']));
+  out.push('END:VCALENDAR');
+  const enc=new TextEncoder,fold=l=>{let r='',n=0;for(const c of l){const k=enc.encode(c).length;if(n+k>73){r+='\r\n ';n=1}r+=c;n+=k}return r};
+  return{text:out.map(fold).join('\r\n')+'\r\n',warn}}
+function calendar(i){const s=all('subjects').get(i);if(!s?.date)return;const{text,warn}=ics(i,s),a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));
+  a.href=u;a.download='examen-'+(s.name.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'materie')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+  toast('Deschide fișierul descărcat și salvează-l în calendar.'+(warn?'':' Mai e mai puțin de o săptămână, așa că am pus doar examenul.'))}
+
 // dialoguri
 $('cols').innerHTML=COL.map((c,i)=>`<label><input type="radio" name="col" value="${i}" aria-label="${CN[i]}" style="--k:${c}"></label>`).join('');
 const ask=(b,t)=>{if(b.dataset.s){return true}b.dataset.s=1;b.textContent=t;return false},calm=(b,t)=>{delete b.dataset.s;b.textContent=t};
@@ -241,7 +257,7 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog
 for(const d of['dsub','dfile'])$(d).addEventListener('close',()=>ed=null);
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.sub)nav(d.sub);else if(b.id==='add')subDlg();else if(b.id==='back')nav();else if(b.id==='edsub')subDlg(cur);
+  if(d.sub)nav(d.sub);else if(b.id==='add')subDlg();else if(b.id==='back')nav();else if(b.id==='edsub')subDlg(cur);else if(b.id==='cal')calendar(cur);
   else if(d.up){$('pick').dataset.sec=d.up;$('pick').click()}else if(d.link)fileDlg(null,d.link);else if(d.edit)fileDlg(d.edit);
   else if(d.tick){const f=all('files').get(d.tick);if(f)patch(d.tick,{done:!f.done})}else if(d.open)openRead(d.open)});
 $('pick').onchange=()=>{const l=[...$('pick').files];$('pick').value='';if(l.length)upload(l,$('pick').dataset.sec)};
