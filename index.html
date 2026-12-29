@@ -34,6 +34,7 @@ button:hover{border-color:var(--act)}
 .big{font-size:32px;display:block}.foot{font-size:15px;line-height:1.35}
 .new{background:light-dark(#fffc,#19214acc);color:var(--act);box-shadow:none;border:2.5px dashed var(--act);align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;font-size:18px}
 .new::before{display:none}.new i{font:300 64px/1 "Nunito Sans",sans-serif}
+#move{padding-bottom:26px}#move p{margin-bottom:10px;font-weight:600}#who{overflow-wrap:anywhere}#lerr{margin-top:14px;font-weight:600}
 #local{padding-bottom:20px}#local p{max-width:65ch;margin-bottom:12px}
 #use{padding-bottom:40px;font-size:14px;color:var(--soft)}
 /* materie */
@@ -81,8 +82,10 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 </style></head><body>
 <div id="msg" role="status"><div class="in" id="msgt">Se încarcă materiile…</div></div>
 <main id="home">
- <div class="in row" id="top"><div><h1>Materiile mele</h1><p id="next"></p></div></div>
- <div class="in" id="books"></div><div class="in" id="local" hidden><p>Materiile și fișierele se păstrează doar în acest browser. Fă din când în când o copie de siguranță; cu ea le poți muta și pe alt dispozitiv.</p><div class="row"><button id="bout">Descarcă o copie</button><button id="bin">Încarcă o copie</button></div><input type="file" id="bpick" hidden></div>
+ <div class="in row" id="top"><div><h1>Materiile mele</h1><p id="next"></p></div>
+  <div class="row" id="acct" hidden><span id="who" class="soft"></span><button id="login" class="go">Conectează-te</button><button id="logout" hidden>Deconectare</button></div></div>
+ <div class="in" id="move" hidden><p id="movet"></p><button class="go" id="moveb">Mută-le în cont</button></div>
+ <div class="in" id="books"></div><div class="in" id="local" hidden><p>Nu ești conectat, așa că materiile și fișierele se păstrează doar în acest browser. Conectează-te ca să le ai pe toate dispozitivele.</p><div class="row"><button id="bout">Descarcă o copie</button><button id="bin">Încarcă o copie</button></div><input type="file" id="bpick" hidden></div>
  <p class="in" id="use"></p>
 </main>
 <main id="sub" hidden><div id="head"></div><div class="in" id="secs"></div></main>
@@ -103,16 +106,24 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
  <label id="furlw">Link<input id="furl" type="url" placeholder="https://"></label>
  <label>Secțiune<select id="fsec"><option value="orig">Cursuri originale</option><option value="inv">PDF de învățat</option></select></label>
  <div class="row end"><button type="button" class="del" id="fdel">Șterge</button><button type="button" data-x>Renunță</button><button class="go">Salvează</button></div></form></dialog>
+<dialog id="dlog" aria-labelledby="dlt"><form id="flog"><h2 id="dlt">Contul tău</h2>
+ <p class="soft" style="margin-top:8px">Materiile și fișierele se salvează în cont și apar pe orice dispozitiv pe care te conectezi. Merge și contul de pe site-ul de șah.</p>
+ <button type="button" id="google" style="width:100%;margin-top:16px">Continuă cu Google</button>
+ <label>Email<input id="lmail" type="email" required autocomplete="email"></label>
+ <label>Parolă (minimum 6 caractere)<input id="lpass" type="password" required minlength="6" autocomplete="current-password"></label>
+ <p id="lerr" role="status"></p>
+ <div class="row end"><button type="button" data-x>Renunță</button><button type="button" id="lnew">Creează cont</button><button class="go">Conectare</button></div></form></dialog>
 <input type="file" id="pick" multiple accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
 <div id="toast" role="status" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const COL=['#1f3bb3','#c4142f','#147a43','#8a2f9c','#b34700','#00707f','#c2185b','#4a4f63'],CN=['Albastru','Roșu','Verde','Mov','Portocaliu','Turcoaz','Roz','Gri'];
 const SEC={orig:['Cursuri originale','Materialele de la profesor, așa cum le-ai primit.'],inv:['PDF de învățat','Materialul din care înveți efectiv pentru examen.']};
-// Pe GitHub Pages sau local datele stau în IndexedDB; în Claude, în contul utilizatorului.
+// În Claude datele stau în contul Claude. În rest: în contul Supabase dacă ești conectat, altfel în browser (IndexedDB).
 const LOCAL=!window.claude&&(location.protocol==='file:'||/(^localhost|^127\.0\.0\.1|\.github\.io)$/.test(location.hostname)),urls=new Map;
 const src=i=>LOCAL?urls.get(i)||'':'/_blob/'+i;
-const MAX=(LOCAL?200:32)*1024*1024,col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
+const SB_URL='https://naynjphqfpxznbjayxpw.supabase.co',SB_KEY='sb_publishable_94ka-HF_3qe_GK4Fpd2w1w_tCHmR5qJ'; // cheie publică; accesul este limitat de regulile din supabase.sql
+let MAX=(LOCAL?200:32)*1024*1024;const col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
 let db=null,as=null,busy='',cur=null,ed=null,upTo=null,tt;
 const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -153,7 +164,7 @@ function drawHome(){
    <span class="foot">${s.date?`<span class="hand big">${when(s.date)}</span>`:''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>`}).join('')
    +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`:'');
 }
-const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)?`<img class="th" src="${src(f.thumb)}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
+const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)&&src(f.thumb)?`<img class="th" src="${src(f.thumb)}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
 const info=f=>f.kind==='link'?'Link extern':[f.pages&&plural(f.pages,'pagină','pagini'),f.size&&mb(f.size)].filter(Boolean).join(', ');
 const opener=(i,f,t,c)=>f.kind==='link'?`<a class="${c}" href="${/^https:\/\//.test(f.url)?esc(f.url):'#'}" target="_blank" rel="noopener">${t}</a>`:`<button class="${c}" id="o-${esc(i)}" data-open="${esc(i)}">${t}</button>`;
 function item([i,f]){return`<li class="f">${thumb(f)}${opener(i,f,`<span>${esc(f.name)}</span><small>${info(f)}</small>`,'open')}
@@ -193,10 +204,10 @@ async function upload(list,sec){
       try{const c=await cover(f,isPdf);pages=c.n;if(c.blob)th=(await as.upload(c.blob,{type:'image/jpeg'})).id}catch{}
       if(await save('files',id(),{sub,sec,kind:isPdf?'pdf':'img',name:f.name.replace(/\.[^.]+$/,''),asset:a.id,thumb:th,pages,page:1,size:f.size,done:false,at:Date.now()}))n++;
       else{bad.push(f.name+' nu s-a salvat');as.delete(a.id).catch(()=>{});if(th)as.delete(th).catch(()=>{})}
-    }catch(e){bad.push(f.name+(e?.code==='quota_or_state'?': spațiul este plin':e?.code==='unsupported_type'?': '+e.message:' nu s-a încărcat'))}
+    }catch(e){bad.push(f.name+(e?.code==='quota_or_state'?': spațiul este plin':e?.statusCode==='413'?': este prea mare':e?.code==='unsupported_type'?': '+e.message:' nu s-a încărcat'))}
   }
   busy='';upTo=null;draw();usage();toast(bad.length?bad.join('; '):plural(n,'fișier încărcat','fișiere încărcate'))}
-async function usage(){try{const u=(await as.list()).usage;$('use').textContent=`Spațiu folosit: ${mb(u.bytes)} din ${mb(u.maxBytes)}`}catch{}}
+async function usage(){try{const u=(await as.list()).usage;$('use').textContent=`Spațiu folosit: ${mb(u.bytes)}`+(u.maxBytes?` din ${mb(u.maxBytes)}`:'')}catch{}}
 async function kill(i,f){if(await save('files',i,null)){for(const a of[f.asset,f.thumb])if(a&&as)try{await as.delete(a)}catch{}return true}return false}
 
 // dialoguri
@@ -234,8 +245,9 @@ let R=null;const P=$('pages');
 async function openRead(i){const f=all('files').get(i);if(!f||!/^[\w-]+$/.test(f.asset))return;
   const r=R={i,page:f.page||1,saved:f.page||1,zoom:1,done:new Map};
   $('read').hidden=false;document.body.style.overflow='hidden';$('rname').textContent=f.name;$('rctl').hidden=true;P.innerHTML='<p id="rst" role="status">Se deschide…</p>';$('rback').focus();
-  if(f.kind==='img'){const m=new Image;m.alt=f.name;m.onerror=()=>{if(R===r)P.innerHTML='<p id="rst">Poza nu a putut fi deschisă.</p>'};m.src=src(f.asset);P.replaceChildren(m);return}
-  try{const t=await pdf(LOCAL?{data:await(await fetch(src(f.asset))).arrayBuffer()}:{url:src(f.asset)});r.task=t;if(R!==r)return t.destroy();
+  if(f.kind==='img'){const m=new Image;m.alt=f.name;m.onerror=()=>{if(R===r)P.innerHTML='<p id="rst">Poza nu a putut fi deschisă.</p>'};if(as?.blob&&!src(f.asset))try{await as.blob(f.asset)}catch{if(R===r)m.onerror();return}
+    if(R!==r)return;m.src=src(f.asset);P.replaceChildren(m);return}
+  try{const t=await pdf(LOCAL?{data:await(await as.blob(f.asset,n=>{const s=$('rst');if(s&&R===r)s.textContent=`Se descarcă… ${mb(n)} din ${mb(f.size||n)}`})).arrayBuffer()}:{url:src(f.asset)});r.task=t;if(R!==r)return t.destroy();
     t.onProgress=p=>{const s=$('rst');if(s&&R===r)s.textContent=`Se deschide… ${mb(p.loaded)} din ${mb(f.size||p.total||p.loaded)}`};
     r.doc=await t.promise;const v=(await r.doc.getPage(1)).getViewport({scale:1});if(R!==r)return;r.ratio=v.height/v.width;
     $('rtot').textContent='din '+r.doc.numPages;$('rctl').hidden=false;
@@ -272,11 +284,11 @@ async function local(){
   const read=async n=>{const t=I.transaction(n).objectStore(n),[k,v]=await Promise.all([q(t.getAllKeys()),q(t.getAll())]);return k.map((x,i)=>[x,v[i]])};
   const load=async()=>{for(const[i,b]of await read('blobs'))if(!urls.has(i))urls.set(i,URL.createObjectURL(b));const d=await read('docs');for(const f of L)f(d)};
   ch.onmessage=load;const did=async()=>{await load();ch.postMessage(1)};
-  navigator.storage?.persist?.().catch(()=>{});
   const db={doc:p=>({set:v=>wr(d=>d.put(v,p)).then(did),delete:()=>wr(d=>d.delete(p)).then(did)}),
     collection:k=>({onSnapshot(n){L.push(d=>n({docs:d.filter(([p])=>p.startsWith(k+'/')).map(([p,v])=>({id:p.split('/')[1],data:()=>v}))}))}})};
   const as={async upload(b,{type}){const i='b'+id(),c=new Blob([b],{type});try{await wr((d,s)=>s.put(c,i))}catch(e){throw e?.code?{code:'quota_or_state'}:e}urls.set(i,URL.createObjectURL(c));return{id:i}},
     async delete(i){await wr((d,s)=>s.delete(i));URL.revokeObjectURL(urls.get(i));urls.delete(i)},
+    async blob(i){return(await fetch(src(i))).blob()},
     async list(){const e=await navigator.storage.estimate();return{usage:{bytes:e.usage,maxBytes:e.quota}}}};
   // copia: 8 octeți cu lungimea antetului, antetul JSON, apoi fișierele
   $('bout').onclick=async()=>{try{const docs=await read('docs'),b=await read('blobs'),h=new Blob([JSON.stringify({v:1,docs,blobs:b.map(([i,x])=>[i,x.type,x.size])})]);
@@ -290,7 +302,79 @@ async function local(){
     try{const b=[];for(const[i,type,n]of h.blobs){b.push([i,new Blob([await f.slice(l,l+n).arrayBuffer()],{type})]);l+=n}
       await wr((d,s)=>{for(const[p,v]of h.docs)d.put(v,p);for(const[i,x]of b)s.put(x,i)});await did();usage();toast('Copia a fost încărcată.')}
     catch(e){toast(e?.code?'Nu este destul spațiu pentru această copie.':'Copia nu a putut fi încărcată.')}};
-  $('local').hidden=false;return{db,as,load}}
+  return{db,as,load,read,wr,did}}
+
+// ---------- cont și sincronizare (Supabase) ----------
+let sb=null,uid=null,local_=null,stop=()=>{};
+const note2=e=>/PGRST205|42P01|PGRST204/.test(e?.code)?'Sincronizarea nu este configurată încă: rulează supabase.sql în Supabase.':'Nu mă pot conecta la contul tău. Verifică internetul; reîncerc automat.';
+function cloud(user){
+  const L=[],un=sb.storage.from('materii'),path=i=>user+'/'+i;let seq=0,busyL=null,dead=false,docs=[];
+  const q=x=>new Promise((r,j)=>{x.onsuccess=()=>r(x.result);x.onerror=()=>j(x.error)});
+  // fișierele deja descărcate rămân în browser, ca să se deschidă repede
+  const cache=(()=>{const o=indexedDB.open('materii-cache',1);o.onupgradeneeded=()=>o.result.createObjectStore('b');return q(o).catch(()=>null)})();
+  const cs=async(m,fn)=>{try{const c=await cache;return c&&await q(fn(c.transaction('b',m).objectStore('b')))}catch{return null}};
+  const wait=new Map;
+  const blob=(i,prog)=>{if(!wait.has(i))wait.set(i,(async()=>{let b=await cs('readonly',s=>s.get(path(i)));
+    if(!b){const{data,error}=await un.createSignedUrl(path(i),600);if(error)throw error;const r=await fetch(data.signedUrl);if(!r.ok)throw Error('HTTP '+r.status);
+      const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog?.(n)}
+      b=new Blob(parts,{type:r.headers.get('content-type')||''});await cs('readwrite',s=>s.put(b,path(i)))}
+    if(!dead&&!urls.has(i))urls.set(i,URL.createObjectURL(b));return b})().finally(()=>wait.delete(i)));return wait.get(i)};
+  const emit=()=>{if(!dead)for(const f of L)f(docs)};
+  const thumbs=async()=>{for(const[p,v]of docs){if(dead)return;if(p.startsWith('files/')&&v.thumb&&!urls.has(v.thumb))try{await blob(v.thumb);if(!dead)draw()}catch{}}};
+  const load=()=>busyL??=(async()=>{try{for(;;){const at=seq,all=[];
+      for(let k=0;;k+=1000){const{data,error}=await sb.from('materii_docs').select('path,data').order('path').range(k,k+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
+      if(at!==seq)continue; // s-a salvat ceva între timp: citește din nou
+      if(dead)return;docs=all.map(d=>[d.path,d.data]);note('');emit();thumbs();return}}
+    catch(e){if(!dead)note(note2(e))}finally{busyL=null}})();
+  const put=async(p,v)=>{seq++;try{const{error}=v?await sb.from('materii_docs').upsert({user_id:user,path:p,data:v,updated_at:new Date().toISOString()}):await sb.from('materii_docs').delete().eq('user_id',user).eq('path',p);if(error)throw error;
+    docs=docs.filter(d=>d[0]!==p);if(v)docs.push([p,v]);emit()}finally{seq++}};
+  const db={doc:p=>({set:v=>put(p,v),delete:()=>put(p,null)}),
+    collection:k=>({onSnapshot(n){L.push(d=>n({docs:d.filter(([p])=>p.startsWith(k+'/')).map(([p,v])=>({id:p.split('/')[1],data:()=>v}))}))}})};
+  const up=async(i,b,type)=>{const{error}=await un.upload(path(i),b,{contentType:type,upsert:true});if(error)throw error;await cs('readwrite',s=>s.put(new Blob([b],{type}),path(i)))};
+  const as={blob,async upload(b,{type}){const i='b'+id();await up(i,b,type);urls.set(i,URL.createObjectURL(b));return{id:i}},
+    async delete(i){const{error}=await un.remove([path(i)]);if(error)throw error;await cs('readwrite',s=>s.delete(path(i)));URL.revokeObjectURL(urls.get(i));urls.delete(i)},
+    async list(){return{usage:{bytes:docs.reduce((a,[,v])=>a+(+v.size||0),0)}}}};
+  const again=()=>{if(!document.hidden)load()},t=setInterval(again,30000);
+  addEventListener('visibilitychange',again);addEventListener('online',again);
+  return{db,as,load,up,put,off(){dead=true;clearInterval(t);removeEventListener('visibilitychange',again);removeEventListener('online',again)},
+    forget:()=>cs('readwrite',s=>s.delete(IDBKeyRange.bound(user+'/',user+'/\uffff')))}}
+let back_=null;
+async function connect(b,isCloud){ // schimbă locul din care se citesc și se salvează datele
+  stop();back_?.off?.();let live=true;stop=()=>live=false;back_=b;if(R)closeRead();document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  for(const k of['subjects','files']){D[k]=new Map;ok[k]=false}pend.clear();chain.clear();for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();
+  db=b.db;as=b.as;MAX=(isCloud?50:200)*1024*1024;$('use').textContent='';$('local').hidden=isCloud;note('Se încarcă materiile…');draw();
+  for(const k of['subjects','files'])db.collection(k).onSnapshot(s=>{if(!live)return;D[k]=new Map(s.docs.map(d=>[d.id,d.data()]));ok[k]=true;if(ready()){restore();if($('use').textContent==='')usage()}draw()});
+  await b.load();if(live&&!isCloud)note('')}
+async function offerMove(){if(!uid||!local_){$('move').hidden=true;return}const n=(await local_.read('docs')).filter(([p])=>p.startsWith('subjects/')).length;
+  $('move').hidden=!n;$('movet').textContent=`Ai ${plural(n,'materie salvată','materii salvate')} doar în acest browser.`}
+async function moveUp(){const c=back_,me=uid;if(!me||!c?.up)return;$('moveb').disabled=true;let bad=0;
+  try{const docs=await local_.read('docs'),blobs=new Map(await local_.read('blobs')),left=new Set,fl=docs.filter(([p])=>p.startsWith('files/'));
+    for(const[p,v]of docs)if(p.startsWith('subjects/'))await c.put(p,v);
+    for(const[n,[p,v]]of fl.entries()){if(uid!==me)return;$('movet').textContent=`Se mută fișierul ${n+1} din ${fl.length}…`;
+      try{for(const a of[v.asset,v.thumb])if(a&&blobs.get(a))await c.up(a,blobs.get(a),blobs.get(a).type);await c.put(p,v);
+        await local_.wr((d,s)=>{d.delete(p);for(const a of[v.asset,v.thumb])if(a)s.delete(a)})}
+      catch{bad++;left.add('subjects/'+v.sub)}}
+    await local_.wr(d=>{for(const[p]of docs)if(p.startsWith('subjects/')&&!left.has(p))d.delete(p)});
+    toast(bad?`${plural(bad,'fișier nu a putut','fișiere nu au putut')} fi mutat${bad===1?'':'e'} (limita este 50 MB). Au rămas în acest browser.`:'Totul este acum în contul tău.')}
+  catch{toast('Mutarea s-a oprit. Nimic nu s-a pierdut; încearcă din nou.')}
+  finally{$('moveb').disabled=false;await offerMove();if(uid===me){await c.load();usage()}}}
+$('moveb').onclick=moveUp;
+let turn=Promise.resolve(),shown;
+const session=u=>turn=turn.then(async()=>{const n=u?.id||null;$('who').textContent=u?.email||'';$('login').hidden=!!n||!sb;$('logout').hidden=!n;
+  if(n===shown)return;shown=uid=n;await connect(n?cloud(n):local_,!!n);await offerMove()}).catch(()=>note('Datele nu au putut fi încărcate. Reîncarcă pagina.'));
+async function boot(){
+  try{local_=await local()}catch{return note('Browserul nu permite salvarea datelor. Ieși din modul incognito și reîncarcă pagina.')}
+  $('acct').hidden=false;$('login').hidden=true;
+  try{await new Promise((r,j)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';x.onload=r;x.onerror=j;document.head.append(x)});
+    sb=supabase.createClient(SB_URL,SB_KEY)}catch{await session(null);return toast('Contul nu este disponibil acum. Verifică internetul și reîncarcă pagina.')}
+  sb.auth.onAuthStateChange((e,s)=>setTimeout(()=>session(s?.user)))}
+const HERE=location.origin+location.pathname,lerr=t=>$('lerr').textContent=t;
+const why=e=>({invalid_credentials:'Email sau parolă greșită.',email_not_confirmed:'Confirmă întâi adresa din emailul primit.',user_already_exists:'Există deja un cont cu acest email. Apasă „Conectare”.',weak_password:'Parola este prea slabă.',over_email_send_rate_limit:'Prea multe încercări. Așteaptă puțin.'})[e.code]||'Nu a mers: '+e.message;
+$('login').onclick=()=>{lerr('');$('dlog').showModal()};
+$('flog').onsubmit=async e=>{e.preventDefault();lerr('Se conectează…');const{error}=await sb.auth.signInWithPassword({email:$('lmail').value.trim(),password:$('lpass').value});if(error)return lerr(why(error));$('lpass').value='';$('dlog').close()};
+$('lnew').onclick=async()=>{if(!$('flog').reportValidity())return;lerr('Se creează contul…');const{data,error}=await sb.auth.signUp({email:$('lmail').value.trim(),password:$('lpass').value,options:{emailRedirectTo:HERE}});if(error)return lerr(why(error));$('lpass').value='';data.session?$('dlog').close():lerr('Ți-am trimis un email. Confirmă adresa, apoi conectează-te.')};
+$('google').onclick=async()=>{const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HERE}});if(error)lerr(why(error))};
+$('logout').onclick=async()=>{if(busy)return toast('Așteaptă să se termine încărcarea.');const c=back_;if(R)closeRead();await Promise.all(chain.values());await c?.forget?.();await sb.auth.signOut({scope:'local'})};
 
 const F=['sname','sprof','sdate','stime','sroom','fname','furl','fsec'];let back=null;
 function restore(){const b=back;if(!b||!ready())return;back=null;if(b.r)openRead(b.r);if(!b.ed)return;const e=b.ed;if(e.i&&!all(e.d==='dsub'?'subjects':'files').has(e.i))return;
@@ -300,12 +384,11 @@ const start=d=>{if(d?.ed||d?.r)back=d;restore()};hot?.ready?hot.ready(start):sta
 
 addEventListener('hashchange',route);route();
 (async()=>{
+  if(LOCAL)return boot();
   const slow=setTimeout(()=>note('Datele nu răspund încă. Mai încerc.'),10000);
-  let lo=null;
-  if(LOCAL)try{lo=await local();db=lo.db}catch{clearTimeout(slow);return note('Browserul nu permite salvarea datelor. Ieși din modul incognito și reîncarcă pagina.')}
-  else db=await window.claude?.use?.('db')??null;
+  db=await window.claude?.use?.('db')??null;
   if(!db){clearTimeout(slow);return note('Materiile nu pot fi încărcate aici. Deschide pagina din contul tău Claude.')}
   for(const k of['subjects','files'])db.collection(k).onSnapshot(s=>{D[k]=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata?.fromCache)ok[k]=true;if(ready()){clearTimeout(slow);note('');restore()}draw()},()=>{clearTimeout(slow);ok[k]=false;note('Conexiunea la date s-a întrerupt. Reîncarcă pagina.');draw()});
-  if(lo){as=lo.as;await lo.load()}else as=await window.claude.use('assets');draw();if(as)usage();
+  as=await window.claude.use('assets');draw();if(as)usage();
 })();
 }</script></body></html>
