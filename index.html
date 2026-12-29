@@ -34,6 +34,7 @@ button:hover{border-color:var(--act)}
 .big{font-size:32px;display:block}.foot{font-size:15px;line-height:1.35}
 .new{background:light-dark(#fffc,#19214acc);color:var(--act);box-shadow:none;border:2.5px dashed var(--act);align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;font-size:18px}
 .new::before{display:none}.new i{font:300 64px/1 "Nunito Sans",sans-serif}
+#local{padding-bottom:20px}#local p{max-width:65ch;margin-bottom:12px}
 #use{padding-bottom:40px;font-size:14px;color:var(--soft)}
 /* materie */
 #head{background:var(--c);color:#fff;padding:18px 0 30px}
@@ -81,7 +82,8 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 <div id="msg" role="status"><div class="in" id="msgt">Se încarcă materiile…</div></div>
 <main id="home">
  <div class="in row" id="top"><div><h1>Materiile mele</h1><p id="next"></p></div></div>
- <div class="in" id="books"></div><p class="in" id="use"></p>
+ <div class="in" id="books"></div><div class="in" id="local" hidden><p>Materiile și fișierele se păstrează doar în acest browser. Fă din când în când o copie de siguranță; cu ea le poți muta și pe alt dispozitiv.</p><div class="row"><button id="bout">Descarcă o copie</button><button id="bin">Încarcă o copie</button></div><input type="file" id="bpick" hidden></div>
+ <p class="in" id="use"></p>
 </main>
 <main id="sub" hidden><div id="head"></div><div class="in" id="secs"></div></main>
 <section id="read" aria-label="Cititor" hidden>
@@ -107,7 +109,10 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const COL=['#1f3bb3','#c4142f','#147a43','#8a2f9c','#b34700','#00707f','#c2185b','#4a4f63'],CN=['Albastru','Roșu','Verde','Mov','Portocaliu','Turcoaz','Roz','Gri'];
 const SEC={orig:['Cursuri originale','Materialele de la profesor, așa cum le-ai primit.'],inv:['PDF de învățat','Materialul din care înveți efectiv pentru examen.']};
-const MAX=32*1024*1024,col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
+// Pe GitHub Pages sau local datele stau în IndexedDB; în Claude, în contul utilizatorului.
+const LOCAL=!window.claude&&(location.protocol==='file:'||/(^localhost|^127\.0\.0\.1|\.github\.io)$/.test(location.hostname)),urls=new Map;
+const src=i=>LOCAL?urls.get(i)||'':'/_blob/'+i;
+const MAX=(LOCAL?200:32)*1024*1024,col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
 let db=null,as=null,busy='',cur=null,ed=null,upTo=null,tt;
 const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -148,7 +153,7 @@ function drawHome(){
    <span class="foot">${s.date?`<span class="hand big">${when(s.date)}</span>`:''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>`}).join('')
    +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`:'');
 }
-const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)?`<img class="th" src="/_blob/${f.thumb}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
+const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)?`<img class="th" src="${src(f.thumb)}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
 const info=f=>f.kind==='link'?'Link extern':[f.pages&&plural(f.pages,'pagină','pagini'),f.size&&mb(f.size)].filter(Boolean).join(', ');
 const opener=(i,f,t,c)=>f.kind==='link'?`<a class="${c}" href="${/^https:\/\//.test(f.url)?esc(f.url):'#'}" target="_blank" rel="noopener">${t}</a>`:`<button class="${c}" id="o-${esc(i)}" data-open="${esc(i)}">${t}</button>`;
 function item([i,f]){return`<li class="f">${thumb(f)}${opener(i,f,`<span>${esc(f.name)}</span><small>${info(f)}</small>`,'open')}
@@ -181,7 +186,7 @@ async function upload(list,sec){
     busy=`Se încarcă ${i+1} din ${list.length}…`;draw();
     const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
     if(!isPdf&&!/^image\/(png|jpeg|webp)$/.test(f.type)){bad.push(f.name+' nu este PDF sau poză');continue}
-    if(f.size>MAX){bad.push(f.name+' depășește 32 MB');continue}
+    if(f.size>MAX){bad.push(f.name+' depășește '+MAX/1048576+' MB');continue}
     try{
       let pages=0,th='';
       const a=await as.upload(f,{type:isPdf?'application/pdf':f.type});
@@ -229,8 +234,8 @@ let R=null;const P=$('pages');
 async function openRead(i){const f=all('files').get(i);if(!f||!/^[\w-]+$/.test(f.asset))return;
   const r=R={i,page:f.page||1,saved:f.page||1,zoom:1,done:new Map};
   $('read').hidden=false;document.body.style.overflow='hidden';$('rname').textContent=f.name;$('rctl').hidden=true;P.innerHTML='<p id="rst" role="status">Se deschide…</p>';$('rback').focus();
-  if(f.kind==='img'){const m=new Image;m.alt=f.name;m.onerror=()=>{if(R===r)P.innerHTML='<p id="rst">Poza nu a putut fi deschisă.</p>'};m.src='/_blob/'+f.asset;P.replaceChildren(m);return}
-  try{const t=await pdf({url:'/_blob/'+f.asset});r.task=t;if(R!==r)return t.destroy();
+  if(f.kind==='img'){const m=new Image;m.alt=f.name;m.onerror=()=>{if(R===r)P.innerHTML='<p id="rst">Poza nu a putut fi deschisă.</p>'};m.src=src(f.asset);P.replaceChildren(m);return}
+  try{const t=await pdf(LOCAL?{data:await(await fetch(src(f.asset))).arrayBuffer()}:{url:src(f.asset)});r.task=t;if(R!==r)return t.destroy();
     t.onProgress=p=>{const s=$('rst');if(s&&R===r)s.textContent=`Se deschide… ${mb(p.loaded)} din ${mb(f.size||p.total||p.loaded)}`};
     r.doc=await t.promise;const v=(await r.doc.getPage(1)).getViewport({scale:1});if(R!==r)return;r.ratio=v.height/v.width;
     $('rtot').textContent='din '+r.doc.numPages;$('rctl').hidden=false;
@@ -258,6 +263,35 @@ addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R?.doc)zoom(1)},250)});
 
 // păstrează formularul deschis și fișierul citit la o versiune nouă a paginii
+// stocare în browser, cu aceeași formă ca db și assets din Claude
+async function local(){
+  const q=x=>new Promise((r,j)=>{x.onsuccess=()=>r(x.result);x.onerror=()=>j(x.error)});
+  const o=indexedDB.open('materii-sesiune',1);o.onupgradeneeded=()=>{o.result.createObjectStore('docs');o.result.createObjectStore('blobs')};
+  const I=await q(o),L=[],ch=new BroadcastChannel('materii-sesiune');
+  const wr=fn=>new Promise((r,j)=>{const t=I.transaction(['docs','blobs'],'readwrite');t.oncomplete=()=>r();t.onabort=t.onerror=()=>j(t.error?.name==='QuotaExceededError'?{code:'quota_exceeded'}:t.error);fn(t.objectStore('docs'),t.objectStore('blobs'))});
+  const read=async n=>{const t=I.transaction(n).objectStore(n),[k,v]=await Promise.all([q(t.getAllKeys()),q(t.getAll())]);return k.map((x,i)=>[x,v[i]])};
+  const load=async()=>{for(const[i,b]of await read('blobs'))if(!urls.has(i))urls.set(i,URL.createObjectURL(b));const d=await read('docs');for(const f of L)f(d)};
+  ch.onmessage=load;const did=async()=>{await load();ch.postMessage(1)};
+  navigator.storage?.persist?.().catch(()=>{});
+  const db={doc:p=>({set:v=>wr(d=>d.put(v,p)).then(did),delete:()=>wr(d=>d.delete(p)).then(did)}),
+    collection:k=>({onSnapshot(n){L.push(d=>n({docs:d.filter(([p])=>p.startsWith(k+'/')).map(([p,v])=>({id:p.split('/')[1],data:()=>v}))}))}})};
+  const as={async upload(b,{type}){const i='b'+id(),c=new Blob([b],{type});try{await wr((d,s)=>s.put(c,i))}catch(e){throw e?.code?{code:'quota_or_state'}:e}urls.set(i,URL.createObjectURL(c));return{id:i}},
+    async delete(i){await wr((d,s)=>s.delete(i));URL.revokeObjectURL(urls.get(i));urls.delete(i)},
+    async list(){const e=await navigator.storage.estimate();return{usage:{bytes:e.usage,maxBytes:e.quota}}}};
+  // copia: 8 octeți cu lungimea antetului, antetul JSON, apoi fișierele
+  $('bout').onclick=async()=>{try{const docs=await read('docs'),b=await read('blobs'),h=new Blob([JSON.stringify({v:1,docs,blobs:b.map(([i,x])=>[i,x.type,x.size])})]);
+    const a=document.createElement('a'),n=new Date,u=URL.createObjectURL(new Blob([String(h.size).padStart(8,'0'),h,...b.map(x=>x[1])]));
+    a.href=u;a.download=`materii-${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,0)}-${String(n.getDate()).padStart(2,0)}.sesiune`;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}catch{toast('Copia nu a putut fi făcută.')}};
+  $('bin').onclick=()=>$('bpick').click();
+  $('bpick').onchange=async()=>{const f=$('bpick').files[0];$('bpick').value='';if(!f)return;let h,l;
+    try{l=8+Number(await f.slice(0,8).text());h=JSON.parse(await f.slice(8,l).text());
+      if(h.v!==1||l+h.blobs.reduce((a,x)=>a+x[2],0)!==f.size||!h.docs.every(([p,v])=>/^(subjects|files)\/[a-z0-9]+$/.test(p)&&v&&typeof v==='object')||!h.blobs.every(x=>/^b[a-z0-9]+$/.test(x[0])&&/^(application\/pdf|image\/(png|jpeg|webp))$/.test(x[1])))throw 0}
+    catch{return toast('Fișierul nu este o copie făcută de acest site.')}
+    try{const b=[];for(const[i,type,n]of h.blobs){b.push([i,new Blob([await f.slice(l,l+n).arrayBuffer()],{type})]);l+=n}
+      await wr((d,s)=>{for(const[p,v]of h.docs)d.put(v,p);for(const[i,x]of b)s.put(x,i)});await did();usage();toast('Copia a fost încărcată.')}
+    catch(e){toast(e?.code?'Nu este destul spațiu pentru această copie.':'Copia nu a putut fi încărcată.')}};
+  $('local').hidden=false;return{db,as,load}}
+
 const F=['sname','sprof','sdate','stime','sroom','fname','furl','fsec'];let back=null;
 function restore(){const b=back;if(!b||!ready())return;back=null;if(b.r)openRead(b.r);if(!b.ed)return;const e=b.ed;if(e.i&&!all(e.d==='dsub'?'subjects':'files').has(e.i))return;
   e.d==='dsub'?subDlg(e.i):fileDlg(e.i,e.sec);for(const k of F)$(k).value=b.v[k]??'';const c=document.querySelector(`#cols input[value="${+b.c||0}"]`);if(c)c.checked=true}
@@ -267,9 +301,11 @@ const start=d=>{if(d?.ed||d?.r)back=d;restore()};hot?.ready?hot.ready(start):sta
 addEventListener('hashchange',route);route();
 (async()=>{
   const slow=setTimeout(()=>note('Datele nu răspund încă. Mai încerc.'),10000);
-  db=await window.claude?.use?.('db')??null;
+  let lo=null;
+  if(LOCAL)try{lo=await local();db=lo.db}catch{clearTimeout(slow);return note('Browserul nu permite salvarea datelor. Ieși din modul incognito și reîncarcă pagina.')}
+  else db=await window.claude?.use?.('db')??null;
   if(!db){clearTimeout(slow);return note('Materiile nu pot fi încărcate aici. Deschide pagina din contul tău Claude.')}
   for(const k of['subjects','files'])db.collection(k).onSnapshot(s=>{D[k]=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata?.fromCache)ok[k]=true;if(ready()){clearTimeout(slow);note('');restore()}draw()},()=>{clearTimeout(slow);ok[k]=false;note('Conexiunea la date s-a întrerupt. Reîncarcă pagina.');draw()});
-  as=await window.claude.use('assets');draw();if(as)usage();
+  if(lo){as=lo.as;await lo.load()}else as=await window.claude.use('assets');draw();if(as)usage();
 })();
 }</script></body></html>

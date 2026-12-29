@@ -6,11 +6,13 @@ Tot codul este în `index.html`, fără pași de build. PDF-urile sunt afișate 
 
 ## Unde rulează
 
-Site-ul este făcut ca artifact pe claude.ai și folosește două funcții ale platformei:
+Același `index.html` merge în două locuri, cu date separate:
 
-- `db`: materiile, fișierele și progresul (`subjects`, `files`)
-- `assets`: PDF-urile și pozele încărcate, cel mult 32 MB fiecare
+- **GitHub Pages sau local:** materiile și fișierele (cel mult 200 MB fiecare) se păstrează în browser, în IndexedDB. Nu se sincronizează între dispozitive; pe prima pagină există butoane pentru descărcat și încărcat o copie de siguranță.
+- **Artifact pe claude.ai:** datele se păstrează în cont, prin funcțiile `db` și `assets` (cel mult 32 MB pe fișier).
 
-Deschis în altă parte (local sau pe GitHub Pages), pagina se vede, dar nu poate încărca sau salva materii.
+Datele și fișierele personale nu ajung în acest repository.
 
-Datele și fișierele personale nu sunt în acest repository.
+## Publicare pe GitHub Pages
+
+Settings → Pages → Source: „Deploy from a branch” → `main`, `/ (root)` → Save.
