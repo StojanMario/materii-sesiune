@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Materii pentru sesiune</title>
+<meta name="claude:search" content="Organizator de materii pentru sesiune, în stil Moodle sau Google Classroom. Fiecare materie este un caiet colorat cu data examenului, o secțiune de cursuri originale și una cu PDF-ul de învățat. Încarci PDF-uri, poze sau linkuri, le citești în pagină și reiei de unde ai rămas. Study organizer, exam planner, course library, PDF reader.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&family=Playpen+Sans:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10162e);--grid:light-dark(#dce8fa,#1b2446);--ink:light-dark(#17204d,#eef1ff);--soft:light-dark(#525b85,#aeb8e0);--line:light-dark(#b9c6e6,#39457a);--card:light-dark(#fff,#19214a);--act:light-dark(#1f3bb3,#aebcff);--onact:light-dark(#fff,#10162e);--red:light-dark(#c4142f,#ff8d9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1,h2,.hand{font-family:"Playpen Sans","Comic Sans MS",cursive;font-weight:700;line-height:1.15}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:23px}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
+button,input,select{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;cursor:pointer}
+button:hover{border-color:var(--act)}
+.go{background:var(--act);color:var(--onact);border-color:var(--act)}
+.del{color:var(--red)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.soft{color:var(--soft)}
+#msg{background:light-dark(#ffe9a8,#4a3c0c);padding:10px 0}
+/* acasă */
+#top{padding-block:36px 28px;justify-content:space-between;gap:18px}
+#top p{margin-top:8px;color:var(--soft);font-size:17px}
+#books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:28px 26px;padding-bottom:40px}
+.book{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:4/5;width:100%;padding:26px 18px 18px 38px;text-align:left;border:0;border-radius:6px 14px 14px 6px;background:var(--c);color:#fff;box-shadow:5px 5px 0 #fff,6px 6px 0 1px var(--line),12px 14px 0 light-dark(#17204d1f,#0006);transition:transform .15s}
+.book:hover{transform:translate(-2px,-4px)}
+.book::before{content:"";position:absolute;inset:0 auto 0 0;width:20px;border-radius:6px 0 0 6px;background:#0003;border-right:1px solid #fff5}
+.tag{display:block;background:#fffdf4;color:#17204d;border-radius:5px;padding:14px 14px 12px;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4px var(--c)}
+.tag b{display:block;font-size:21px;border-bottom:1.5px solid #b9c6e6;padding-bottom:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tag small{display:block;font-size:14px;font-weight:600;margin-top:7px;line-height:1.35}
+.big{font-size:32px;display:block}.foot{font-size:15px;line-height:1.35}
+.new{background:light-dark(#fffc,#19214acc);color:var(--act);box-shadow:none;border:2.5px dashed var(--act);align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;font-size:18px}
+.new::before{display:none}.new i{font:300 64px/1 "Nunito Sans",sans-serif}
+#use{padding-bottom:40px;font-size:14px;color:var(--soft)}
+/* materie */
+#head{background:var(--c);color:#fff;padding:18px 0 30px}
+#head button{background:#0003;border-color:#fff8;color:#fff}#head button:hover{background:#0005}
+#head .row{justify-content:space-between}#head h1{margin:26px 0 10px}#head p{font-size:17px}
+#secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px;padding-block:28px 48px;align-items:start}
+.sec{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px}
+.sec.over{outline:3px dashed var(--act)}
+.sec>p{margin:6px 0 14px;color:var(--soft)}
+.sec ul{list-style:none;margin:16px 0 0;padding:0}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.f .open{border:0;background:none;text-align:left;padding:4px 0;line-height:1.35;overflow-wrap:anywhere;color:inherit;text-decoration:none;font-weight:600;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.f .open:hover{color:var(--act);text-decoration:underline}
+.f small{font-weight:400;color:var(--soft);font-size:14px}
+.th{width:46px;height:60px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:4px;background:#fff;color:#17204d;display:grid;place-items:center;font-size:13px;font-weight:800}
+.tick{width:44px;padding:0;font-size:20px;line-height:1;color:var(--line)}.tick[aria-pressed=true]{background:light-dark(#147a43,#7be0a5);border-color:transparent;color:var(--bg)}
+.more{border:0;background:none;width:44px;padding:0;font-size:22px}
+.star{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:18px;align-items:center}
+.star .th{width:100%;height:auto;aspect-ratio:210/297;box-shadow:4px 5px 0 var(--line);font-size:18px}
+.star h3{font-size:19px;line-height:1.3;margin-bottom:6px}.star .row{margin-top:12px;gap:6px}
+.bar{height:10px;border-radius:9px;background:var(--line);margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.void{border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;color:var(--soft);margin-top:16px}
+/* dialoguri */
+dialog{width:min(480px,calc(100vw - 24px));border:0;border-radius:16px;padding:22px;background:var(--card);color:var(--ink);max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#0a0f2799}
+label{display:block;font-weight:600;margin-top:14px}
+label input,label select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0 0 6px}
+#cols label{margin:0;width:44px;height:44px;position:relative}#cols input{position:absolute;inset:0;margin:0;width:44px;height:44px;min-height:0;appearance:none;border:3px solid var(--card);border-radius:50%;background:var(--k);cursor:pointer}#cols input:checked{box-shadow:0 0 0 3px var(--ink)}
+.end{margin-top:22px;justify-content:flex-end}.end .del{margin-right:auto}
+#toast{position:fixed;z-index:9;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;width:max-content;max-width:calc(100vw - 32px)}
+/* cititor */
+#read{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:light-dark(#d5dcee,#080c1c)}
+#rbar{background:var(--card);padding:6px 10px;border-bottom:1.5px solid var(--line);gap:8px}
+#rname{flex:1 1 140px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rbar input{width:66px;min-height:44px;text-align:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+#rbar .z{width:44px;padding:0;font-size:20px}
+#pages{flex:1;overflow:auto;padding:14px;position:relative;overscroll-behavior:contain}
+.pg{margin:0 auto 14px;background:#fff;box-shadow:0 2px 8px #0003}.pg canvas,#pages>img{display:block;width:100%}#pages>img{height:auto;margin:auto}
+#rst{padding:40px 16px;text-align:center;font-weight:600}
+@media(max-width:560px){#books{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.book{aspect-ratio:auto;min-height:250px;padding:16px 10px 14px 24px}.book::before{width:14px}.tag{padding:10px}.tag b{font-size:17px}.big{font-size:25px}.star{grid-template-columns:minmax(0,96px) minmax(0,1fr)}.sec{padding:16px}#rname{flex-basis:calc(100% - 110px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="msg" role="status"><div class="in" id="msgt">Se încarcă materiile…</div></div>
+<main id="home">
+ <div class="in row" id="top"><div><h1>Materiile mele</h1><p id="next"></p></div></div>
+ <div class="in" id="books"></div><p class="in" id="use"></p>
+</main>
+<main id="sub" hidden><div id="head"></div><div class="in" id="secs"></div></main>
+<section id="read" aria-label="Cititor" hidden>
+ <div id="rbar" class="row"><button id="rback">Înapoi</button><span id="rname"></span>
+ <span class="row" id="rctl"><label for="rpage" style="margin:0">Pagina</label><input id="rpage" inputmode="numeric"><span id="rtot"></span><button class="z" id="zo" aria-label="Micșorează">−</button><button class="z" id="zi" aria-label="Mărește">+</button></span></div>
+ <div id="pages" tabindex="0"></div>
+</section>
+<dialog id="dsub" aria-labelledby="dst"><form id="fsub"><h2 id="dst">Materie nouă</h2>
+ <label>Numele materiei<input id="sname" required maxlength="90" autocomplete="off"></label>
+ <label>Profesor (opțional)<input id="sprof" maxlength="80" autocomplete="off"></label>
+ <div class="two"><label>Data examenului<input id="sdate" type="date"></label><label>Ora<input id="stime" type="time"></label></div>
+ <label>Sala (opțional)<input id="sroom" maxlength="60" autocomplete="off"></label>
+ <fieldset><legend>Culoarea caietului</legend><div class="row" id="cols"></div></fieldset>
+ <div class="row end"><button type="button" class="del" id="sdel">Șterge materia</button><button type="button" data-x>Renunță</button><button class="go" id="sok">Creează</button></div></form></dialog>
+<dialog id="dfile" aria-labelledby="dft"><form id="ffile"><h2 id="dft">Fișier</h2>
+ <label>Nume<input id="fname" required maxlength="160" autocomplete="off"></label>
+ <label id="furlw">Link<input id="furl" type="url" placeholder="https://"></label>
+ <label>Secțiune<select id="fsec"><option value="orig">Cursuri originale</option><option value="inv">PDF de învățat</option></select></label>
+ <div class="row end"><button type="button" class="del" id="fdel">Șterge</button><button type="button" data-x>Renunță</button><button class="go">Salvează</button></div></form></dialog>
+<input type="file" id="pick" multiple accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+<div id="toast" role="status" hidden></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#1f3bb3','#c4142f','#147a43','#8a2f9c','#b34700','#00707f','#c2185b','#4a4f63'],CN=['Albastru','Roșu','Verde','Mov','Portocaliu','Turcoaz','Roz','Gri'];
+const SEC={orig:['Cursuri originale','Materialele de la profesor, așa cum le-ai primit.'],inv:['PDF de învățat','Materialul din care înveți efectiv pentru examen.']};
+const MAX=32*1024*1024,col=new Intl.Collator('ro',{numeric:true,sensitivity:'base'});
+let db=null,as=null,busy='',cur=null,ed=null,upTo=null,tt;
+const D={subjects:new Map,files:new Map},pend=new Map,ok={},chain=new Map;
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const all=k=>{const m=new Map(D[k]);for(const[p,v]of pend){const[a,b]=p.split('/');if(a===k)v?m.set(b,v):m.delete(b)}return m};
+const files=(s,sec)=>[...all('files')].filter(([,f])=>f.sub===s&&(!sec||f.sec===sec)).sort((a,b)=>col.compare(a[1].name,b[1].name));
+const color=s=>COL[s.color]||COL[0];
+const plural=(n,a,b)=>n===1?'1 '+a:n+(n===0||(n%100>0&&n%100<20)?' ':' de ')+b;
+const mb=b=>b<1e6?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
+function note(t){$('msg').hidden=!t;$('msgt').textContent=t}
+const ready=()=>db&&ok.subjects&&ok.files;
+function save(k,i,v){ // o singură scriere pe rând pentru fiecare document
+  if(!ready()){toast('Datele nu sunt încărcate încă.');return Promise.resolve(false)}
+  const p=k+'/'+i;pend.set(p,v);draw();
+  const go=async()=>{try{const r=db.doc(p);await(v?r.set(v):r.delete());v?D[k].set(i,v):D[k].delete(i);return true}
+    catch(e){toast(e?.code==='quota_exceeded'?'Spațiul este plin. Șterge ceva și încearcă din nou.':'Nu s-a salvat. Încearcă din nou.');return false}
+    finally{if(pend.get(p)===v)pend.delete(p);draw()}};
+  const c=(chain.get(p)||Promise.resolve()).then(go);chain.set(p,c);return c}
+const patch=(i,o)=>{const f=all('files').get(i);return f?save('files',i,{...f,...o}):Promise.resolve(false)};
+function days(d){const[y,m,z]=d.split('-').map(Number),n=new Date;return Math.round((Date.UTC(y,m-1,z)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)}
+const when=d=>{const n=days(d);return n<0?'Susținut':n===0?'Azi':n===1?'Mâine':plural(n,'zi','zile')};
+const fdate=s=>{const[y,m,d]=s.date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'})+(s.time?', ora '+s.time:'')};
+const order=()=>[...all('subjects')].sort(([,a],[,b])=>{const r=s=>!s.date?1:days(s.date)<0?2:0;return r(a)-r(b)||(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')||col.compare(a.name,b.name)});
+const pct=f=>f.done?100:f.pages?Math.round(((f.page||1)-1)/f.pages*100):0;
+
+function draw(){
+  const foc=document.activeElement?.id;
+  const s=cur&&all('subjects').get(cur);
+  $('home').hidden=!!s;$('sub').hidden=!s;
+  if(s)drawSub(s);else drawHome();
+  if(foc&&document.activeElement===document.body)$(foc)?.focus({preventScroll:true});
+}
+function drawHome(){
+  const l=order(),n=l.find(([,s])=>s.date&&days(s.date)>=0);
+  $('next').textContent=!ready()?'':n?`Următorul examen: ${n[1].name}, ${fdate(n[1])}`:l.length?'Adaugă datele examenelor ca să vezi câte zile mai ai.':'Fă câte un caiet pentru fiecare materie din sesiune.';
+  $('books').innerHTML=l.map(([i,s])=>{const o=files(i,'orig').length,v=files(i,'inv'),p=v.length?Math.round(v.reduce((a,[,f])=>a+pct(f),0)/v.length):0;
+   return`<button class="book" id="b-${esc(i)}" data-sub="${esc(i)}" style="--c:${color(s)}"><span class="tag"><b class="hand">${esc(s.name)}</b><small>${s.date?esc(fdate(s)):'Fără dată de examen'}</small></span>
+   <span class="foot">${s.date?`<span class="hand big">${when(s.date)}</span>`:''}${plural(o,'curs original','cursuri originale')}<br>${v.length?'Învățat '+p+'%':'Fără PDF de învățat'}</span></button>`}).join('')
+   +(ready()?`<button class="book new" id="add"><i aria-hidden="true">+</i>Adaugă o materie</button>`:'');
+}
+const thumb=f=>f.thumb&&/^[\w-]+$/.test(f.thumb)?`<img class="th" src="/_blob/${f.thumb}" alt="">`:`<span class="th" aria-hidden="true">${f.kind==='link'?'Link':f.kind==='img'?'Poză':'PDF'}</span>`;
+const info=f=>f.kind==='link'?'Link extern':[f.pages&&plural(f.pages,'pagină','pagini'),f.size&&mb(f.size)].filter(Boolean).join(', ');
+const opener=(i,f,t,c)=>f.kind==='link'?`<a class="${c}" href="${/^https:\/\//.test(f.url)?esc(f.url):'#'}" target="_blank" rel="noopener">${t}</a>`:`<button class="${c}" id="o-${esc(i)}" data-open="${esc(i)}">${t}</button>`;
+function item([i,f]){return`<li class="f">${thumb(f)}${opener(i,f,`<span>${esc(f.name)}</span><small>${info(f)}</small>`,'open')}
+ <button class="tick" id="t-${esc(i)}" data-tick="${esc(i)}" aria-pressed="${!!f.done}" aria-label="Parcurs: ${esc(f.name)}" title="Parcurs">✓</button><button class="more" id="e-${esc(i)}" data-edit="${esc(i)}" aria-label="Modifică ${esc(f.name)}" title="Modifică">⋯</button></li>`}
+function star([i,f]){const p=pct(f);return`<div class="star">${thumb(f)}<div><h3>${esc(f.name)}</h3><p class="soft">${info(f)}</p>
+ <div class="bar" role="img" aria-label="Învățat ${p}%"><i style="width:${p}%"></i></div><p>${f.done?'Învățat complet':f.page>1?`Ai ajuns la pagina ${+f.page} din ${+f.pages}`:'Neînceput'}</p>
+ <div class="row">${opener(i,f,f.kind==='link'?'Deschide linkul':f.page>1&&!f.done?'Continuă':'Deschide','btn go')}<button class="tick" id="t-${esc(i)}" data-tick="${esc(i)}" aria-pressed="${!!f.done}" aria-label="Învățat" title="Învățat">✓</button><button class="more" id="e-${esc(i)}" data-edit="${esc(i)}" aria-label="Modifică" title="Modifică">⋯</button></div></div></div>`}
+function drawSub(s){
+  $('head').style.setProperty('--c',color(s));$('secs').style.setProperty('--c',color(s));
+  $('head').innerHTML=`<div class="in"><div class="row"><button id="back">Toate materiile</button><button id="edsub">Modifică materia</button></div><h1>${esc(s.name)}</h1><p>${s.date?`Examen ${esc(fdate(s))} (${when(s.date).toLowerCase()})`:'Fără dată de examen'}${s.room?', sala '+esc(s.room):''}</p>${s.prof?`<p>Profesor: ${esc(s.prof)}</p>`:''}</div>`;
+  $('secs').innerHTML=Object.entries(SEC).map(([k,[t,d]])=>{const l=files(cur,k),one=k==='inv'&&l.length;
+   return`<section class="sec" data-sec="${k}"><h2>${t}</h2><p>${d}</p>${one?l.slice(0,1).map(star).join('')+'<br>':''}
+   <div class="row"><button class="${one?'':'go'}" id="up-${k}" data-up="${k}" ${as&&!busy?'':'disabled'}>${busy&&upTo?.sec===k?esc(busy):k==='inv'&&!l.length?'Încarcă PDF-ul':'Încarcă fișiere'}</button><button id="ln-${k}" data-link="${k}">Adaugă link</button></div>
+   ${l.length>(one?1:0)?`<ul>${l.slice(one?1:0).map(item).join('')}</ul>`:l.length?'':`<div class="void">${k==='inv'?'Pune aici rezumatul sau PDF-ul tău de învățat.':'Trage aici PDF-urile cu cursuri.'}</div>`}</section>`}).join('');
+}
+function route(){const m=/^#m-([a-z0-9]+)$/.exec(location.hash),n=m?m[1]:null;if(n!==cur){cur=n;if(!$('read').hidden)closeRead();scrollTo(0,0)}draw()}
+const nav=i=>{location.hash=i?'m-'+i:'toate'};
+
+// pdf.js se încarcă doar când e nevoie
+let pj;const lib=()=>pj??=new Promise((r,j)=>{const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',s=document.createElement('script');s.src=b+'pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js';r(pdfjsLib)};s.onerror=()=>{pj=null;j(Error('pdf.js'))};document.head.append(s)});
+const pdf=async o=>(await lib()).getDocument({...o,isEvalSupported:false});
+async function cover(file,isPdf){let c=document.createElement('canvas'),n=0,x=c.getContext('2d');
+  if(isPdf){const t=await pdf({data:await file.arrayBuffer()});const d=await t.promise;n=d.numPages;const p=await d.getPage(1),v=p.getViewport({scale:320/p.getViewport({scale:1}).width});c.width=v.width;c.height=v.height;await p.render({canvasContext:x,viewport:v}).promise;d.destroy()}
+  else{const b=await createImageBitmap(file);c.width=320;c.height=Math.round(320*b.height/b.width);x.drawImage(b,0,0,c.width,c.height)}
+  return{n,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.8))}}
+async function upload(list,sec){
+  if(busy||!as||!cur||!ready())return;
+  const sub=cur,bad=[];let n=0;upTo={sec};list=[...list];
+  for(const[i,f]of list.entries()){
+    busy=`Se încarcă ${i+1} din ${list.length}…`;draw();
+    const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    if(!isPdf&&!/^image\/(png|jpeg|webp)$/.test(f.type)){bad.push(f.name+' nu este PDF sau poză');continue}
+    if(f.size>MAX){bad.push(f.name+' depășește 32 MB');continue}
+    try{
+      let pages=0,th='';
+      const a=await as.upload(f,{type:isPdf?'application/pdf':f.type});
+      try{const c=await cover(f,isPdf);pages=c.n;if(c.blob)th=(await as.upload(c.blob,{type:'image/jpeg'})).id}catch{}
+      if(await save('files',id(),{sub,sec,kind:isPdf?'pdf':'img',name:f.name.replace(/\.[^.]+$/,''),asset:a.id,thumb:th,pages,page:1,size:f.size,done:false,at:Date.now()}))n++;
+      else{bad.push(f.name+' nu s-a salvat');as.delete(a.id).catch(()=>{});if(th)as.delete(th).catch(()=>{})}
+    }catch(e){bad.push(f.name+(e?.code==='quota_or_state'?': spațiul este plin':e?.code==='unsupported_type'?': '+e.message:' nu s-a încărcat'))}
+  }
+  busy='';upTo=null;draw();usage();toast(bad.length?bad.join('; '):plural(n,'fișier încărcat','fișiere încărcate'))}
+async function usage(){try{const u=(await as.list()).usage;$('use').textContent=`Spațiu folosit: ${mb(u.bytes)} din ${mb(u.maxBytes)}`}catch{}}
+async function kill(i,f){if(await save('files',i,null)){for(const a of[f.asset,f.thumb])if(a&&as)try{await as.delete(a)}catch{}return true}return false}
+
+// dialoguri
+$('cols').innerHTML=COL.map((c,i)=>`<label><input type="radio" name="col" value="${i}" aria-label="${CN[i]}" style="--k:${c}"></label>`).join('');
+const ask=(b,t)=>{if(b.dataset.s){return true}b.dataset.s=1;b.textContent=t;return false},calm=(b,t)=>{delete b.dataset.s;b.textContent=t};
+function subDlg(i){const s=i?all('subjects').get(i):{color:all('subjects').size%COL.length};ed={d:'dsub',i};
+  $('dst').textContent=i?'Modifică materia':'Materie nouă';$('sok').textContent=i?'Salvează':'Creează';calm($('sdel'),'Șterge materia');$('sdel').hidden=!i;
+  for(const k of['name','prof','date','time','room'])$('s'+k).value=s[k]||'';
+  document.querySelector(`#cols input[value="${+s.color||0}"]`).checked=true;$('dsub').showModal();$('sname').focus()}
+function fileDlg(i,sec){const f=i?all('files').get(i):{kind:'link',sec};if(!f)return;ed={d:'dfile',i,sec};
+  $('dft').textContent=i?'Modifică':'Link nou';calm($('fdel'),'Șterge');$('fdel').hidden=!i;$('furlw').hidden=f.kind!=='link';$('furl').required=f.kind==='link';
+  $('fname').value=f.name||'';$('furl').value=f.url||'';$('fsec').value=f.sec;$('dfile').showModal()}
+$('fsub').onsubmit=async e=>{e.preventDefault();const n=$('sname').value.trim();if(!n||!ready())return;const i=ed.i||id(),o=ed.i?all('subjects').get(i):{at:Date.now()};
+  const v={...o,name:n,prof:$('sprof').value.trim(),date:$('sdate').value,time:$('stime').value,room:$('sroom').value.trim(),color:+document.querySelector('#cols input:checked').value};
+  const isNew=!ed.i;$('dsub').close();const p=save('subjects',i,v);if(isNew&&await p)nav(i)};
+$('ffile').onsubmit=e=>{e.preventDefault();const n=$('fname').value.trim(),u=$('furl').value.trim();if(!n)return;const o=ed.i?all('files').get(ed.i):{sub:cur,kind:'link',done:false,at:Date.now()};if(!o)return;
+  if(o.kind==='link'&&!/^https:\/\//.test(u))return toast('Linkul trebuie să înceapă cu https://');
+  save('files',ed.i||id(),{...o,name:n,sec:$('fsec').value,...(o.kind==='link'?{url:u}:{})});$('dfile').close()};
+$('fdel').onclick=()=>{if(!ask($('fdel'),'Sigur? Șterge definitiv'))return;const f=all('files').get(ed.i);$('dfile').close();if(f)kill(ed.i,f).then(usage)};
+$('sdel').onclick=async()=>{const i=ed.i,l=files(i);if(!ask($('sdel'),l.length?`Sigur? Șterge și ${plural(l.length,'fișier','fișiere')}`:'Sigur? Șterge definitiv'))return;
+  $('dsub').close();for(const[k,f]of l)if(!await kill(k,f))return;if(await save('subjects',i,null))nav();usage()};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+for(const d of['dsub','dfile'])$(d).addEventListener('close',()=>ed=null);
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sub)nav(d.sub);else if(b.id==='add')subDlg();else if(b.id==='back')nav();else if(b.id==='edsub')subDlg(cur);
+  else if(d.up){$('pick').dataset.sec=d.up;$('pick').click()}else if(d.link)fileDlg(null,d.link);else if(d.edit)fileDlg(d.edit);
+  else if(d.tick){const f=all('files').get(d.tick);if(f)patch(d.tick,{done:!f.done})}else if(d.open)openRead(d.open)});
+$('pick').onchange=()=>{const l=[...$('pick').files];$('pick').value='';if(l.length)upload(l,$('pick').dataset.sec)};
+addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('over',s===e.target.closest?.('.sec')))});
+addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest?.('.sec');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(s&&e.dataTransfer.files.length)upload(e.dataTransfer.files,s.dataset.sec)});
+
+// cititor
+let R=null;const P=$('pages');
+async function openRead(i){const f=all('files').get(i);if(!f||!/^[\w-]+$/.test(f.asset))return;
+  const r=R={i,page:f.page||1,saved:f.page||1,zoom:1,done:new Map};
+  $('read').hidden=false;document.body.style.overflow='hidden';$('rname').textContent=f.name;$('rctl').hidden=true;P.innerHTML='<p id="rst" role="status">Se deschide…</p>';$('rback').focus();
+  if(f.kind==='img'){const m=new Image;m.alt=f.name;m.onerror=()=>{if(R===r)P.innerHTML='<p id="rst">Poza nu a putut fi deschisă.</p>'};m.src='/_blob/'+f.asset;P.replaceChildren(m);return}
+  try{const t=await pdf({url:'/_blob/'+f.asset});r.task=t;if(R!==r)return t.destroy();
+    t.onProgress=p=>{const s=$('rst');if(s&&R===r)s.textContent=`Se deschide… ${mb(p.loaded)} din ${mb(f.size||p.total||p.loaded)}`};
+    r.doc=await t.promise;const v=(await r.doc.getPage(1)).getViewport({scale:1});if(R!==r)return;r.ratio=v.height/v.width;
+    $('rtot').textContent='din '+r.doc.numPages;$('rctl').hidden=false;
+    r.obs=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?paint(r,e.target):wipe(r,e.target)},{root:P,rootMargin:'800px 0px'});
+    P.replaceChildren(...Array.from({length:r.doc.numPages},(_,k)=>{const d=document.createElement('div');d.className='pg';d.dataset.n=k+1;return d}));
+    size(r);jump(r.page);for(const d of P.children)r.obs.observe(d);
+    if(!f.pages)patch(i,{pages:r.doc.numPages});
+  }catch{if(R===r)P.innerHTML='<p id="rst">PDF-ul nu a putut fi deschis. Verifică internetul sau dacă fișierul are parolă.</p>'}}
+function size(r){const w=Math.min(P.clientWidth-28,900)*r.zoom;for(const d of P.children){d.style.width=w+'px';d.style.height=w*(d.dataset.r||r.ratio)+'px'}}
+function jump(n){const d=P.children[Math.min(Math.max(1,n),R.doc.numPages)-1];if(d)P.scrollTop=d.offsetTop-10;$('rpage').value=d?.dataset.n}
+async function paint(r,d){if(r.done.has(d))return;const o={};r.done.set(d,o);try{const p=await r.doc.getPage(+d.dataset.n);if(r.done.get(d)!==o||R!==r)return;
+  const b=p.getViewport({scale:1}),w=d.clientWidth;d.dataset.r=b.height/b.width;d.style.height=w*d.dataset.r+'px';
+  const v=p.getViewport({scale:w/b.width*Math.min(devicePixelRatio||1,2,3000/w)}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+  o.t=p.render({canvasContext:c.getContext('2d'),viewport:v});await o.t.promise;if(r.done.get(d)===o)d.replaceChildren(c)}catch{if(r.done.get(d)===o)r.done.delete(d)}}
+function wipe(r,d){const o=r.done.get(d);if(!o)return;o.t?.cancel();r.done.delete(d);d.replaceChildren()}
+let st;P.addEventListener('scroll',()=>{const r=R;if(!r?.doc)return;cancelAnimationFrame(r.f);r.f=requestAnimationFrame(()=>{if(R!==r)return;const y=P.scrollTop+P.clientHeight/2;let a=0,b=P.children.length-1;while(a<b){const m=(a+b+1)>>1;P.children[m].offsetTop<=y?a=m:b=m-1}r.page=a+1;if(document.activeElement!==$('rpage'))$('rpage').value=a+1;clearTimeout(st);st=setTimeout(keep,2000)})},{passive:true});
+function keep(){const r=R;if(r?.doc&&r.page!==r.saved){r.saved=r.page;patch(r.i,{page:r.page})}}
+function closeRead(){clearTimeout(st);keep();const r=R;R=null;r?.obs?.disconnect();r?.task?.destroy();P.replaceChildren();$('read').hidden=true;document.body.style.overflow='';if(r)$('o-'+r.i)?.focus()}
+function zoom(k){const r=R;if(!r?.doc)return;const n=r.page;r.zoom=Math.min(3,Math.max(.5,r.zoom*k));for(const d of[...r.done.keys()])wipe(r,d);size(r);jump(n);P.scrollLeft=(P.scrollWidth-P.clientWidth)/2;r.obs.disconnect();for(const d of P.children)r.obs.observe(d)}
+$('rback').onclick=closeRead;$('zi').onclick=()=>zoom(1.25);$('zo').onclick=()=>zoom(.8);
+$('rpage').onchange=()=>{const n=parseInt($('rpage').value);if(R?.doc&&n)jump(n)};
+$('rpage').onkeydown=e=>{if(e.key==='Enter')$('rpage').blur()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&R)closeRead()});
+addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R?.doc)zoom(1)},250)});
+
+// păstrează formularul deschis și fișierul citit la o versiune nouă a paginii
+const F=['sname','sprof','sdate','stime','sroom','fname','furl','fsec'];let back=null;
+function restore(){const b=back;if(!b||!ready())return;back=null;if(b.r)openRead(b.r);if(!b.ed)return;const e=b.ed;if(e.i&&!all(e.d==='dsub'?'subjects':'files').has(e.i))return;
+  e.d==='dsub'?subDlg(e.i):fileDlg(e.i,e.sec);for(const k of F)$(k).value=b.v[k]??'';const c=document.querySelector(`#cols input[value="${+b.c||0}"]`);if(c)c.checked=true}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({ed,r:R?.i,c:document.querySelector('#cols input:checked')?.value,v:Object.fromEntries(F.map(k=>[k,$(k).value]))}));
+const start=d=>{if(d?.ed||d?.r)back=d;restore()};hot?.ready?hot.ready(start):start(hot?.data);
+
+addEventListener('hashchange',route);route();
+(async()=>{
+  const slow=setTimeout(()=>note('Datele nu răspund încă. Mai încerc.'),10000);
+  db=await window.claude?.use?.('db')??null;
+  if(!db){clearTimeout(slow);return note('Materiile nu pot fi încărcate aici. Deschide pagina din contul tău Claude.')}
+  for(const k of['subjects','files'])db.collection(k).onSnapshot(s=>{D[k]=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata?.fromCache)ok[k]=true;if(ready()){clearTimeout(slow);note('');restore()}draw()},()=>{clearTimeout(slow);ok[k]=false;note('Conexiunea la date s-a întrerupt. Reîncarcă pagina.');draw()});
+  as=await window.claude.use('assets');draw();if(as)usage();
+})();
+}</script></body></html>
